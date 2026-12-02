@@ -818,6 +818,7 @@ html[data-theme="dark"] {
 .pj-lista-postos,
 .pj-lista {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 8px;
     margin: 0;
     padding: 0;
@@ -870,6 +871,9 @@ html[data-theme="dark"] {
     display: flex;
     align-items: center;
     gap: 12px;
+    /* Deixa o nome encolher com reticências: sem isso, um nome comprido
+       empurra a linha para fora da tela do celular. */
+    min-width: 0;
 }
 
 .pj-lista > li > a {
