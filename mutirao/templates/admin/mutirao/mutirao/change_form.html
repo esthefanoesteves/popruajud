@@ -1,8 +1,15 @@
 {% extends "admin/change_form.html" %}
 
 {% block object-tools-items %}
+  {% if original.pk and perms.painel.ver_painel %}
+    <li><a href="{% url 'painel:painel' original.pk %}">Painel</a></li>
+    <li><a href="{% url 'painel:relatorio' original.pk %}">Relatório do CNJ</a></li>
+  {% endif %}
   {% if original.pk and not original.encerrado_em and has_change_permission and perms.acesso.add_ofertaservico %}
     <li><a href="{% url 'admin:mutirao_mutirao_copiar_servicos' original.pk %}">Copiar serviços de outro mutirão</a></li>
+  {% endif %}
+  {% if original.pk and not original.encerrado_em and has_change_permission %}
+    <li><a href="{% url 'admin:mutirao_mutirao_encerrar' original.pk %}">Encerrar mutirão</a></li>
   {% endif %}
   {{ block.super }}
 {% endblock %}

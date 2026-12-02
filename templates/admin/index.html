@@ -1,0 +1,22 @@
+{% extends "admin/index.html" %}
+{% comment %}Atalhos da coordenação no início do painel administrativo: painel em tempo real e relatório do CNJ.{% endcomment %}
+
+{% block content %}
+  {% if perms.painel.ver_painel %}
+    <div class="module" id="acompanhamento">
+      <table>
+        <caption>Acompanhamento do mutirão</caption>
+        <tbody>
+          {% if modo_nuvem %}
+            <tr><th scope="row"><a href="{% url 'nuvem:lista' %}">Retratos recebidos dos mutirões</a></th><td></td></tr>
+          {% else %}
+            <tr><th scope="row"><a href="{% url 'painel:lista' %}">Painel em tempo real</a></th><td></td></tr>
+            <tr><th scope="row"><a href="{% url 'painel:lista' %}?todos=1">Relatório final do CNJ</a></th><td></td></tr>
+            <tr><th scope="row"><a href="{% url 'inicio' %}">Telas dos postos (celular)</a></th><td></td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+  {{ block.super }}
+{% endblock %}

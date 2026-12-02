@@ -47,6 +47,15 @@ PERMISSOES = {
         "entregas.view_doacaoroupa",
         # UC-17: auditoria, só leitura (RNF-12).
         "auditoria.view_registroauditoria",
+        # UC-15 e UC-16: painel em tempo real e relatório do CNJ; situação dos retratos da nuvem (RNF-04).
+        "painel.ver_painel",
+        "painel.view_retrato",
+        "painel.view_envioretrato",
+        # UC-02: operadores e perfis. O painel não deixa a coordenação mexer em superusuário
+        # nem em permissões avulsas (OperadorAdmin em mutirao/admin.py).
+        "auth.view_user",
+        "auth.add_user",
+        "auth.change_user",
         # A coordenação também pode operar qualquer posto.
         *POSTO_DE_CREDENCIAMENTO,
         *POSTOS_DE_ATENDIMENTO,

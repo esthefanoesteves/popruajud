@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "acesso",
     "entregas",
     "auditoria",
+    "painel",
 ]
 
 MIDDLEWARE = [
@@ -62,7 +63,15 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-ROOT_URLCONF = "config.urls"
+# RNF-04: o servidor local do evento grava tudo e envia à nuvem só números agregados, a cada 5 minutos.
+# Na nuvem roda a mesma aplicação com MODO_NUVEM=1: só recebe os retratos e mostra painel e relatório.
+MODO_NUVEM = os.environ.get("MODO_NUVEM", "0") == "1"
+NUVEM_URL = os.environ.get("NUVEM_URL", "")  # no servidor local: https://<nuvem>/nuvem/retratos/
+NUVEM_CHAVE = os.environ.get("NUVEM_CHAVE", "")  # chave de acesso, a mesma nos dois lados
+NUVEM_ORIGEM = os.environ.get("NUVEM_ORIGEM", "servidor-local")  # nome deste servidor local
+NUVEM_INTERVALO = int(os.environ.get("NUVEM_INTERVALO", "300"))
+
+ROOT_URLCONF = "config.urls_nuvem" if MODO_NUVEM else "config.urls"
 
 # Telas do celular (UC-01): login próprio, com campos e botões grandes.
 LOGIN_URL = "entrar"
@@ -80,6 +89,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "core.contexto.posto_atual",
+                "core.contexto.modo_nuvem",
             ],
         },
     },

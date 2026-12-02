@@ -1,0 +1,27 @@
+{% extends "admin/base_site.html" %}
+{% comment %}UC-18: encerrar o mutirão. Pede confirmação, porque não dá para desfazer pelo painel.{% endcomment %}
+
+{% block breadcrumbs %}
+  <div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">Início</a> ›
+    <a href="{% url 'admin:mutirao_mutirao_changelist' %}">Mutirões</a> ›
+    <a href="{% url 'admin:mutirao_mutirao_change' original.pk %}">{{ original }}</a> ›
+    Encerrar
+  </div>
+{% endblock %}
+
+{% block content %}
+  <p>Ao encerrar <strong>{{ original }}</strong>:</p>
+  <ul>
+    <li>os {{ postos }} postos ativos deixam de aceitar credenciamentos, acessos e entregas;</li>
+    <li>o mutirão e os serviços oferecidos ficam só para leitura;</li>
+    <li>o retrato final dos números vai para a nuvem, se ela estiver configurada;</li>
+    <li>os dados das pessoas credenciadas continuam guardados no servidor local.</li>
+  </ul>
+  <p>Gere e confira o <a href="{% url 'painel:relatorio' original.pk %}">relatório final do CNJ</a> antes, se ainda não fez.</p>
+  <form method="post">
+    {% csrf_token %}
+    <input type="submit" value="Sim, encerrar o mutirão" class="default">
+    <a href="{% url 'admin:mutirao_mutirao_change' original.pk %}" class="button cancel-link">Não, voltar</a>
+  </form>
+{% endblock %}

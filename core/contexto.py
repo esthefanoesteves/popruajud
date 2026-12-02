@@ -1,4 +1,11 @@
-"""Variáveis comuns aos templates das telas do celular."""
+"""Variáveis comuns aos templates."""
+
+from django.conf import settings
+
+
+def modo_nuvem(request):
+    """RNF-04: a mesma aplicação roda na nuvem só para receber retratos e mostrar painel e relatório."""
+    return {"modo_nuvem": settings.MODO_NUVEM}
 
 
 def posto_atual(request):

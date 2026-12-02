@@ -1,0 +1,32 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'painel/painel.css' %}">{% endblock %}
+
+{% block breadcrumbs %}
+  <div class="breadcrumbs"><a href="{% url 'admin:index' %}">Início</a> › Retratos recebidos</div>
+{% endblock %}
+
+{% block content %}
+<div class="painel">
+  <p class="painel-nota">Números agregados enviados pelos servidores locais dos mutirões a cada 5 minutos (RNF-04).
+    Nome, credencial, foto e modelo facial ficam só no servidor local.</p>
+  {% if retratos %}
+    <table class="painel-tabela">
+      <thead><tr><th scope="col">Mutirão</th><th scope="col">Servidor local</th><th scope="col">Retrato gerado</th><th scope="col">Recebido</th><th scope="col">Abrir</th></tr></thead>
+      <tbody>
+        {% for retrato in retratos %}
+          <tr>
+            <th scope="row">{{ retrato.mutirao_nome }}</th>
+            <td>{{ retrato.origem }}</td>
+            <td>{{ retrato.gerado_em|date:"d/m/Y H:i" }}</td>
+            <td>{{ retrato.recebido_em|date:"d/m/Y H:i" }}</td>
+            <td><a href="{% url 'nuvem:painel' retrato.pk %}">Painel</a> · <a href="{% url 'nuvem:relatorio' retrato.pk %}">Relatório do CNJ</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p>Nenhum retrato recebido ainda.</p>
+  {% endif %}
+</div>
+{% endblock %}

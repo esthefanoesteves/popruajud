@@ -1,0 +1,24 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'painel/painel.css' %}">{% endblock %}
+{% block extrahead %}{{ block.super }}<script src="{% static 'painel/painel.js' %}" defer></script>{% endblock %}
+
+{% block breadcrumbs %}
+  <div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">Início</a> › <a href="{% url 'nuvem:lista' %}">Retratos</a> › {{ mutirao.nome }}
+  </div>
+{% endblock %}
+
+{% block content %}
+<div class="painel viz-root">
+  <p class="painel-local">{{ mutirao.local }} · servidor local <strong>{{ retrato.origem }}</strong></p>
+  <div class="painel-filtros">
+    <span class="painel-nuvem">Último retrato recebido às <strong>{{ retrato.recebido_em|date:"d/m/Y H:i" }}</strong> (somente leitura)</span>
+    <a class="button" href="{% url 'nuvem:relatorio' retrato.pk %}">Relatório final do CNJ</a>
+  </div>
+  <div id="numeros" data-atualizar="{{ intervalo }}" data-url="?parcial=1">
+    {% include "painel/_numeros.html" %}
+  </div>
+</div>
+{% endblock %}
