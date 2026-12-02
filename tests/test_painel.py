@@ -156,6 +156,10 @@ def test_painel_abre_para_a_coordenacao(painel, mutirao_hoje, movimento):
     assert resposta.status_code == 200
     assert "Pessoas credenciadas" in pagina and "Entregas por hora" in pagina and "<svg" in pagina
     assert "Ver os números em tabela" in pagina
+    # Coordenadas do SVG com ponto decimal: a vírgula do pt-BR quebra o desenho no navegador.
+    import re
+
+    assert not re.search(r'(x|y|y1|y2|width|height)="\d+,\d', pagina)
     parcial = painel.get(f"/admin/painel/{mutirao_hoje.pk}/?parcial=1").content.decode()
     assert "<html" not in parcial and "Pessoas por setor" in parcial
 
@@ -327,3 +331,58 @@ def test_nuvem_ignora_retrato_mais_velho_e_recusa_incompleto(nuvem, mutirao_hoje
     resposta = nuvem.post("/nuvem/retratos/", data="isso não é json", content_type="application/json",
                           HTTP_AUTHORIZATION="Bearer chave-secreta")
     assert resposta.status_code == 400
+
+
+# ---------- Dados de demonstração ----------
+
+
+def test_dados_de_demonstracao(db, capsys):
+    call_command("dados_demo", "--senha", "senha-demo-123", "--movimento", "15")
+    call_command("dados_demo", "--senha", "senha-demo-123")  # rodar de novo aproveita o que existe
+    from mutirao.models import Mutirao
+    from mutirao.postos import postos_disponiveis
+
+    mutirao = Mutirao.objects.get()
+    assert mutirao.postos.count() == 6
+    assert mutirao.pessoas.count() == 15
+    assert OfertaServico.objects.filter(mutirao=mutirao).count() >= 16
+    usuarios = get_user_model().objects
+    assert usuarios.get(username="coordenacao").check_password("senha-demo-123")
+    assert len(postos_disponiveis(usuarios.get(username="credenciador"))) == 2
+    assert len(postos_disponiveis(usuarios.get(username="operador"))) == 4
+    relatorio = relatorio_final(mutirao)
+    assert relatorio["atendimentos"] >= 15 and relatorio["total_cnj"] > 0
+    assert RegistroAuditoria.objects.filter(acao="credenciamento").count() == 15
+    assert "Operadores de demonstração" in capsys.readouterr().out
+
+
+# ---------- Cópia de segurança (RNF-03) ----------
+
+
+def test_copia_de_seguranca_cifrada_e_restauracao(movimento, tmp_path, settings):
+    settings.COPIA_SEGURANCA_PASTA = tmp_path
+    call_command("copia_seguranca", "--pasta", str(tmp_path), "--manter", "2")
+    call_command("copia_seguranca", "--pasta", str(tmp_path), "--manter", "2")
+    call_command("copia_seguranca", "--pasta", str(tmp_path), "--manter", "2")
+    copias = sorted(tmp_path.glob("popruajud-*.json.gz.aes"))
+    assert 1 <= len(copias) <= 2
+    conteudo = copias[-1].read_bytes()
+    assert b"Ana" not in conteudo and b"credenciamento" not in conteudo  # cifrada
+
+    ana = movimento["ana"]
+    from credenciamento.models import Pessoa
+
+    Pessoa.objects.filter(pk=ana.pk).update(nome="Nome trocado")
+    call_command("restaurar_copia", str(copias[-1]))
+    ana.refresh_from_db()
+    assert ana.nome == "Ana"
+
+
+def test_restaurar_com_chave_errada(tmp_path, settings, db):
+    call_command("copia_seguranca", "--pasta", str(tmp_path))
+    copia = next(tmp_path.glob("popruajud-*.json.gz.aes"))
+    settings.CHAVE_DADOS_FACIAIS = b"x" * 32
+    from django.core.management.base import CommandError
+
+    with pytest.raises(CommandError, match="CHAVE_DADOS_FACIAIS"):
+        call_command("restaurar_copia", str(copia))

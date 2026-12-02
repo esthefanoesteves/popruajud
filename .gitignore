@@ -12,6 +12,7 @@ staticfiles/
 
 # Segredos e dados locais
 .env
+copias/
 
 # Modelos do OpenCV (baixados por scripts/baixar_modelos.py)
 modelos/*.onnx

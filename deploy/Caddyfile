@@ -1,0 +1,9 @@
+# HTTPS na rede local do evento (RNF-08). A câmera do navegador só abre em HTTPS.
+# "tls internal": o Caddy cria uma autoridade certificadora própria. O certificado raiz dela é
+# instalado uma vez nos celulares dos postos (README, "Implantação no evento").
+
+{$ENDERECO_LOCAL} {
+	tls internal
+	encode gzip
+	reverse_proxy web:8000
+}

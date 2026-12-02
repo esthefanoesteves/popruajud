@@ -60,12 +60,14 @@ def numeros_do_dia(mutirao, dia: date, agora: datetime | None = None) -> dict:
     pessoas = Pessoa.objects.filter(mutirao=mutirao)
     liberados = _liberados(mutirao)
     uma_hora_atras = agora - timedelta(hours=1)
+    # "Na última hora" só vale para o dia de hoje; num dia passado fica vazio.
+    hoje = dia == timezone.localdate(agora)
 
     setores = [{
         "setor": Setor.CREDENCIAMENTO.value,
         "rotulo": Setor.CREDENCIAMENTO.label,
         "no_dia": pessoas.filter(credenciado_em__date=dia).count(),
-        "ultima_hora": pessoas.filter(credenciado_em__gte=uma_hora_atras).count(),
+        "ultima_hora": pessoas.filter(credenciado_em__gte=uma_hora_atras).count() if hoje else None,
     }]
     for setor in SETORES_COM_ACESSO:
         do_setor = liberados.filter(posto__setor=setor)
@@ -73,7 +75,9 @@ def numeros_do_dia(mutirao, dia: date, agora: datetime | None = None) -> dict:
             "setor": setor.value,
             "rotulo": setor.label,
             "no_dia": do_setor.filter(registrado_em__date=dia).values("pessoa").distinct().count(),
-            "ultima_hora": do_setor.filter(registrado_em__gte=uma_hora_atras).values("pessoa").distinct().count(),
+            "ultima_hora": (
+                do_setor.filter(registrado_em__gte=uma_hora_atras).values("pessoa").distinct().count() if hoje else None
+            ),
         })
 
     refeicoes = EntregaRefeicao.objects.filter(pessoa__mutirao=mutirao, data=dia)

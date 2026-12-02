@@ -1,6 +1,8 @@
 from django.contrib import admin
 from django.contrib.auth import views as auth_views
+from django.templatetags.static import static
 from django.urls import include, path
+from django.views.generic import RedirectView
 
 from mutirao import views as mutirao_views
 
@@ -24,4 +26,5 @@ urlpatterns = [
     # Coordenação: painel em tempo real e relatório do CNJ (UC-15, UC-16), dentro do painel administrativo.
     path("admin/painel/", include("painel.urls")),
     path("admin/", admin.site.urls),
+    path("favicon.ico", RedirectView.as_view(url=static("core/icone.svg"), permanent=True)),
 ]

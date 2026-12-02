@@ -1,0 +1,76 @@
+# Servidor local do evento (RNF-04): funciona com a internet externa desligada.
+#
+#   db        PostgreSQL, o único ponto de escrita
+#   web       a aplicação (Gunicorn), telas dos postos e painel administrativo
+#   https     Caddy: HTTPS na rede local com certificado próprio, exigido pela câmera do navegador
+#   retratos  envia os números agregados à nuvem a cada 5 minutos, quando houver internet
+#   copias    cópia de segurança cifrada a cada hora, numa pasta do segundo disco (RNF-03)
+#
+# Uso (veja o README, seção "Implantação no evento"):
+#   docker compose -f docker-compose.evento.yml up -d --build
+#   docker compose -f docker-compose.evento.yml exec web python manage.py createsuperuser
+
+x-aplicacao: &aplicacao
+  build: .
+  image: popruajud-evento
+  restart: unless-stopped
+  env_file: .env
+  environment:
+    DJANGO_DEBUG: "0"
+    DJANGO_ATRAS_DE_PROXY: "1"
+    DATABASE_URL: postgres://popruajud:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}@db:5432/popruajud
+    COPIA_SEGURANCA_PASTA: /copias
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: popruajud
+      POSTGRES_USER: popruajud
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+    volumes:
+      - dados:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U popruajud"]
+      interval: 5s
+      retries: 10
+
+  web:
+    <<: *aplicacao
+    expose:
+      - "8000"
+
+  https:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      ENDERECO_LOCAL: ${ENDERECO_LOCAL:?defina ENDERECO_LOCAL no .env (IP fixo do servidor na rede do evento)}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_dados:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+
+  retratos:
+    <<: *aplicacao
+    command: python manage.py enviar_retratos
+
+  copias:
+    <<: *aplicacao
+    command: python manage.py copia_seguranca --a-cada 3600
+    user: "0:0"  # grava na pasta do segundo disco montada do servidor
+    volumes:
+      - ${PASTA_COPIAS:-./copias}:/copias
+
+volumes:
+  dados:
+  caddy_dados:
+  caddy_config:
