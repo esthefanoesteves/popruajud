@@ -2,6 +2,13 @@
 # "tls internal": o Caddy cria uma autoridade certificadora própria. O certificado raiz dela é
 # instalado uma vez nos celulares dos postos (README, "Implantação no evento").
 
+# Quem abre o sistema pelo IP (https://192.168.0.10) não manda o nome do servidor no TLS (SNI):
+# os navegadores não mandam SNI para endereço IP. Sem SNI, o Caddy procura o certificado pelo IP
+# local da conexão, que dentro do Docker é o do contêiner, e recusa a conexão. default_sni resolve.
+{
+	default_sni {$ENDERECO_LOCAL}
+}
+
 {$ENDERECO_LOCAL} {
 	tls internal
 	encode gzip

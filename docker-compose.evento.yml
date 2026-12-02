@@ -43,6 +43,15 @@ services:
     <<: *aplicacao
     expose:
       - "8000"
+    volumes:
+      - ${PASTA_COPIAS:-./copias}:/copias:ro  # para o restaurar_copia (README)
+    # Pronto quando o Gunicorn aceita conexão, o que só acontece depois das migrações (CMD do Dockerfile).
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+      start_period: 20s
 
   https:
     image: caddy:2-alpine
@@ -62,6 +71,11 @@ services:
   retratos:
     <<: *aplicacao
     command: python manage.py enviar_retratos
+    depends_on: &espera_migracoes  # o web roda as migrações ao subir; antes delas o banco não tem tabelas
+      db:
+        condition: service_healthy
+      web:
+        condition: service_healthy
 
   copias:
     <<: *aplicacao
@@ -69,6 +83,7 @@ services:
     user: "0:0"  # grava na pasta do segundo disco montada do servidor
     volumes:
       - ${PASTA_COPIAS:-./copias}:/copias
+    depends_on: *espera_migracoes
 
 volumes:
   dados:

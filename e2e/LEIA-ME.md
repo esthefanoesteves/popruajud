@@ -32,3 +32,13 @@ Em outro terminal, com o mesmo `DATABASE_URL`:
 ```
 
 O último argumento é opcional: com ele, o teste cria um dia de movimento fictício antes dos prints do painel. O resultado fica em `prints/resultado.json` e o código de saída é 0 quando tudo passa.
+
+## Contra o servidor do evento (Docker)
+
+Com o `docker-compose.evento.yml` no ar e os dados de demonstração carregados (`docker compose -f docker-compose.evento.yml exec web python manage.py dados_demo --senha Demo-PopRua-2026`), use o endereço HTTPS do servidor. O teste aceita o certificado próprio do Caddy.
+
+```powershell
+.venv-e2e\Scripts\python e2e\e2e.py https://192.168.0.10 Demo-PopRua-2026 cameras prints "docker|compose|-f|docker-compose.evento.yml|exec|-T|web|python|manage.py"
+```
+
+Antivírus que inspeciona HTTPS (como o Kaspersky) pode trocar a página por um aviso de certificado. Nesse caso, publique o Caddy noutra porta só para o teste (por exemplo, `9443:443`) e use `https://<IP>:9443`.

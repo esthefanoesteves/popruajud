@@ -14,6 +14,7 @@ import io
 import time
 from pathlib import Path
 
+from django.apps import apps
 from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
@@ -23,6 +24,15 @@ from core.cripto import cifrar
 
 EXCLUIR = ["contenttypes", "auth.permission", "sessions", "admin.logentry"]
 PADRAO_NOME = "popruajud-*.json.gz.aes"
+
+
+def banco_sem_mutirao() -> bool:
+    """Banco recém-criado, sem nenhum mutirão: não há o que copiar.
+
+    Quando o banco se perde, sobe-se um banco novo para restaurar a cópia. Se o serviço de cópias
+    copiasse esse banco vazio, a cópia vazia viraria a mais recente da pasta e seria a restaurada.
+    """
+    return not apps.get_model("mutirao", "Mutirao").objects.exists()
 
 
 def fazer_copia(pasta: Path, manter: int) -> Path:
@@ -52,9 +62,12 @@ class Command(BaseCommand):
 
     def handle(self, *args, pasta, manter, a_cada, **options):
         while True:
-            destino = fazer_copia(Path(pasta), max(manter, 1))
-            tamanho = destino.stat().st_size // 1024
-            self.stdout.write(self.style.SUCCESS(f"{timezone.localtime():%d/%m %H:%M} cópia: {destino} ({tamanho} KB)"))
+            if banco_sem_mutirao():
+                self.stdout.write(f"{timezone.localtime():%d/%m %H:%M} nenhum mutirão cadastrado: nada para copiar")
+            else:
+                destino = fazer_copia(Path(pasta), max(manter, 1))
+                tamanho = destino.stat().st_size // 1024
+                self.stdout.write(self.style.SUCCESS(f"{timezone.localtime():%d/%m %H:%M} cópia: {destino} ({tamanho} KB)"))
             if not a_cada:
                 return
             time.sleep(max(a_cada, 60))

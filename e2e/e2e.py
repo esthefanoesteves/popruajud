@@ -35,7 +35,8 @@ def abrir(p, camera=None, **contexto):
     if camera:
         argumentos.append(f"--use-file-for-fake-video-capture={camera}")
     navegador = p.chromium.launch(channel="chrome", headless=True, args=argumentos)
-    ctx = navegador.new_context(**(contexto or CELULAR))
+    # No servidor do evento, o HTTPS usa o certificado próprio do Caddy, que esta máquina não conhece.
+    ctx = navegador.new_context(ignore_https_errors=BASE.startswith("https://"), **(contexto or CELULAR))
     ctx.grant_permissions(["camera"], origin=BASE)
 
     def so_local(rota):
