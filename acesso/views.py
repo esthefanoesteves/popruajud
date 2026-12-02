@@ -245,6 +245,6 @@ def atendimento(request):
         messages.warning(request, f"{oferta.servico} já estava registrado às {hora:%H:%M}. Não contou de novo.")
     else:
         messages.success(
-            request, f"Atendimento registrado: {oferta.servico} ({oferta.instituicao}).", extra_tags="resultado"
+            request, f"Atendimento registrado: {oferta.servico} · {oferta.instituicao}.", extra_tags="resultado"
         )
     return redirect("acesso:pessoa")
