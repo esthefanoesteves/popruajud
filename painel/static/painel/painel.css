@@ -1,0 +1,129 @@
+/* Painel em tempo real e relatório do CNJ, dentro do painel administrativo do Django.
+   Cores das séries: slots 1 a 3 da paleta validada (validate_palette.js, modos claro e escuro).
+   Texto sempre nas cores de texto do painel; a cor fica só nas marcas do gráfico. */
+
+.viz-root {
+  --serie-1: #257de0;
+  --serie-2: #f47230;
+  --serie-3: #00b894;
+  --grade: #e7e7e7;
+  --eixo: #c2c2c2;
+  --tinta-2: #666666;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    --serie-1: #338ced;
+    --serie-2: #e76624;
+    --serie-3: #00a888;
+    --grade: #303030;
+    --eixo: #474747;
+    --tinta-2: #9c9c9c;
+  }
+}
+:root[data-theme="dark"] .viz-root {
+  --serie-1: #338ced;
+  --serie-2: #e76624;
+  --serie-3: #00a888;
+  --grade: #303030;
+  --eixo: #474747;
+  --tinta-2: #9c9c9c;
+}
+
+.painel { max-width: 1200px; }
+.painel h2 { font-size: 1rem; margin: 0 0 0.6rem; padding: 0; background: none; color: var(--body-fg); text-transform: none; letter-spacing: 0; }
+.painel-local { color: var(--body-quiet-color); margin: 0 0 0.8rem; }
+.painel-nota { color: var(--body-quiet-color); font-size: 0.85rem; margin: 0.5rem 0 0; }
+.painel-atualizado { color: var(--body-quiet-color); font-size: 0.85rem; margin: 0 0 0.8rem; }
+
+/* Uma linha de filtros e ações acima de tudo o que ela afeta */
+.painel-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin: 0 0 1.2rem; }
+.painel-filtros form { margin: 0; display: flex; align-items: center; gap: 0.4rem; }
+.painel-filtros select { min-height: 2.2rem; }
+.painel-nuvem { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-left: auto; color: var(--body-quiet-color); }
+.painel-filtros .button, .painel-filtros a.button { padding: 0.5rem 0.9rem; display: inline-block; }
+
+/* KPIs: um número herói (credenciados) e os demais menores */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.8rem; margin: 0 0 1.2rem; }
+.kpi {
+  display: flex; flex-direction: column; gap: 0.15rem; padding: 0.8rem 1rem;
+  border: 1px solid var(--hairline-color); border-radius: 8px; background: var(--body-bg);
+}
+.kpi-rotulo { color: var(--body-quiet-color); font-size: 0.85rem; }
+.kpi-valor { font-size: 2rem; font-weight: 600; line-height: 1.1; color: var(--body-fg); }
+.kpi-heroi .kpi-valor { font-size: 3.2rem; }
+.kpi-detalhe { color: var(--body-quiet-color); font-size: 0.8rem; }
+
+.painel-colunas { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; margin: 0 0 1rem; }
+.painel-cartao { border: 1px solid var(--hairline-color); border-radius: 8px; padding: 1rem; margin: 0 0 1rem; background: var(--body-bg); }
+.painel-colunas .painel-cartao { margin: 0; }
+.painel-cartao-largo { grid-column: span 2; }
+@media (max-width: 900px) { .painel-cartao-largo { grid-column: auto; } }
+
+.painel-tabela { width: 100%; border-collapse: collapse; }
+.painel-tabela th, .painel-tabela td { padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--hairline-color); text-align: left; font-weight: 400; }
+.painel-tabela thead th { color: var(--body-quiet-color); font-size: 0.8rem; font-weight: 600; }
+.painel-tabela tbody th { font-weight: 600; }
+.painel-tabela .num { text-align: right; font-variant-numeric: tabular-nums; }
+.painel-tabela tfoot th, .painel-tabela tfoot td { border-top: 2px solid var(--hairline-color); border-bottom: 0; font-weight: 700; }
+
+/* Selos de alerta: texto, nunca só a cor */
+.selo { display: inline-block; padding: 0 0.4rem; border-radius: 4px; font-size: 0.75rem; font-weight: 700; border: 1px solid currentColor; }
+.selo-aviso { color: #8a5a00; }
+.selo-alerta { color: #b3261e; }
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .selo-aviso { color: #fbb315; }
+  :root:where(:not([data-theme="light"])) .selo-alerta { color: #f28b82; }
+}
+:root[data-theme="dark"] .selo-aviso { color: #fbb315; }
+:root[data-theme="dark"] .selo-alerta { color: #f28b82; }
+
+/* Legenda: amostra retangular, como a marca */
+.legenda { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; list-style: none; padding: 0; margin: 0 0 0.4rem; }
+.legenda li { display: flex; align-items: center; gap: 0.4rem; color: var(--body-fg); font-size: 0.85rem; padding: 0; }
+.amostra { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.amostra.serie-1 { background: var(--serie-1); }
+.amostra.serie-2 { background: var(--serie-2); }
+.amostra.serie-3 { background: var(--serie-3); }
+
+/* Gráfico */
+.grafico { position: relative; }
+.grafico-svg { width: 100%; height: auto; display: block; overflow: visible; }
+.grafico-svg .grade line { stroke: var(--grade); stroke-width: 1; shape-rendering: crispEdges; }
+.grafico-svg .eixo { stroke: var(--eixo); stroke-width: 1; shape-rendering: crispEdges; }
+.grafico-svg text { font: 11px system-ui, -apple-system, "Segoe UI", sans-serif; fill: var(--tinta-2); }
+.grafico-svg .marca-y { text-anchor: end; dominant-baseline: middle; font-variant-numeric: tabular-nums; }
+.grafico-svg .marca-x { text-anchor: middle; }
+.grafico-svg .total { text-anchor: middle; fill: var(--body-fg); font-weight: 600; }
+.grafico-svg .serie-1 { fill: var(--serie-1); }
+.grafico-svg .serie-2 { fill: var(--serie-2); }
+.grafico-svg .serie-3 { fill: var(--serie-3); }
+.grafico-svg .alvo { fill: transparent; }
+.grafico-svg .coluna { outline: none; cursor: default; }
+.grafico-svg .coluna:hover .alvo, .grafico-svg .coluna:focus .alvo { fill: var(--grade); fill-opacity: 0.5; }
+.grafico-svg .coluna:focus-visible .alvo { stroke: var(--body-fg); stroke-width: 1; }
+
+.dica {
+  position: absolute; z-index: 2; pointer-events: none; transform: translate(-50%, -100%);
+  padding: 0.4rem 0.6rem; border-radius: 6px; font-size: 0.8rem; line-height: 1.35; white-space: nowrap;
+  background: var(--body-fg); color: var(--body-bg); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+.dica strong { display: block; font-size: 0.95rem; }
+
+.tabela-equivalente { margin: 0.6rem 0 0; }
+.tabela-equivalente summary { cursor: pointer; color: var(--link-fg); }
+
+/* Enquanto atualiza, os números antigos ficam na tela, mais claros: sem piscar nem pular */
+#numeros.atualizando { opacity: 0.6; transition: opacity 0.2s; }
+
+/* Relatório */
+.relatorio-cabecalho { margin: 0 0 1rem; }
+.relatorio-sobretitulo { color: var(--body-quiet-color); margin: 0; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.05em; }
+.relatorio-mutirao { font-size: 1.15rem; margin: 0.2rem 0; }
+.relatorio-tabela { max-width: 520px; }
+
+@media print {
+  #header, .breadcrumbs, #nav-sidebar, .toggle-nav-sidebar, #footer, .so-tela, .painel-filtros, .messagelist { display: none !important; }
+  .main, #main, #content, .content { margin: 0 !important; padding: 0 !important; width: auto !important; }
+  .painel-cartao { break-inside: avoid; border-color: #999; }
+  body { background: #fff; color: #000; }
+}

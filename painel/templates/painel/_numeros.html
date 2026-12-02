@@ -1,0 +1,134 @@
+{# Números do painel (RF-15). Recarregado sozinho a cada 30 s pela página; serve à tela local e à nuvem. #}
+<p class="painel-atualizado">
+  Números de {{ numeros.dia_texto }} ·
+  {% if fonte == "nuvem" %}retrato gerado às {{ gerado_em|time:"H:i:s" }}{% else %}atualizado às {{ agora|time:"H:i:s" }}{% endif %}
+  {% if ao_vivo %}· atualiza sozinho a cada {{ intervalo }} segundos{% endif %}
+</p>
+
+<section class="kpis" aria-label="Números principais">
+  <div class="kpi kpi-heroi">
+    <span class="kpi-rotulo">Pessoas credenciadas</span>
+    <span class="kpi-valor">{{ numeros.credenciados }}</span>
+    <span class="kpi-detalhe">{{ numeros.credenciados_no_dia }} neste dia</span>
+  </div>
+  <div class="kpi">
+    <span class="kpi-rotulo">Atendimentos em Serviços</span>
+    <span class="kpi-valor">{{ numeros.atendimentos_no_dia }}</span>
+    <span class="kpi-detalhe">neste dia</span>
+  </div>
+  <div class="kpi">
+    <span class="kpi-rotulo">Refeições entregues</span>
+    <span class="kpi-valor">{{ numeros.refeicoes_no_dia }}</span>
+    <span class="kpi-detalhe">{{ numeros.cafes_no_dia }} cafés · {{ numeros.almocos_no_dia }} almoços</span>
+  </div>
+  <div class="kpi">
+    <span class="kpi-rotulo">Peças de roupa entregues</span>
+    <span class="kpi-valor">{{ numeros.pecas_no_dia }}</span>
+    <span class="kpi-detalhe">neste dia</span>
+  </div>
+  <div class="kpi">
+    <span class="kpi-rotulo">Credenciados com foto</span>
+    <span class="kpi-valor">{{ numeros.com_foto }}</span>
+    <span class="kpi-detalhe">os demais usam a credencial QR</span>
+  </div>
+  <div class="kpi">
+    <span class="kpi-rotulo">Atendimento prioritário</span>
+    <span class="kpi-valor">{{ numeros.prioritarios }}</span>
+    <span class="kpi-detalhe">pessoas sinalizadas nos postos</span>
+  </div>
+</section>
+
+<div class="painel-colunas">
+  <section class="painel-cartao" aria-labelledby="titulo-setores">
+    <h2 id="titulo-setores">Pessoas por setor</h2>
+    <table class="painel-tabela">
+      <thead><tr><th scope="col">Setor</th><th scope="col" class="num">Neste dia</th><th scope="col" class="num">Na última hora</th></tr></thead>
+      <tbody>
+        {% for setor in numeros.setores %}
+          <tr><th scope="row">{{ setor.rotulo }}</th><td class="num">{{ setor.no_dia }}</td><td class="num">{{ setor.ultima_hora }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="painel-nota">Credenciamento: pessoas credenciadas. Demais setores: pessoas diferentes liberadas pelo rosto, pelo QR ou pela conferência do operador.</p>
+  </section>
+
+  <section class="painel-cartao painel-cartao-largo" aria-labelledby="titulo-por-hora">
+    <h2 id="titulo-por-hora">Entregas por hora</h2>
+    <ul class="legenda" aria-label="Legenda do gráfico">
+      {% for serie in series %}
+        <li><span class="amostra serie-{{ serie.numero }}" aria-hidden="true"></span>{{ serie.rotulo }}</li>
+      {% endfor %}
+    </ul>
+    <div class="grafico">
+      <svg class="grafico-svg" viewBox="0 0 {{ grafico.largura }} {{ grafico.altura }}" role="group" aria-labelledby="titulo-por-hora">
+        <g class="grade" aria-hidden="true">
+          {% for marca in grafico.marcas %}
+            <line x1="{{ grafico.esquerda }}" x2="{{ grafico.direita }}" y1="{{ marca.y }}" y2="{{ marca.y }}"></line>
+            <text class="marca-y" x="{{ grafico.x_marcas }}" y="{{ marca.y }}">{{ marca.rotulo }}</text>
+          {% endfor %}
+        </g>
+        <line class="eixo" aria-hidden="true" x1="{{ grafico.esquerda }}" x2="{{ grafico.direita }}" y1="{{ grafico.linha_base }}" y2="{{ grafico.linha_base }}"></line>
+        {% for coluna in grafico.colunas %}
+          <g class="coluna" tabindex="0" role="img" aria-label="{{ coluna.descricao }}" data-descricao="{{ coluna.descricao }}">
+            <rect class="alvo" x="{{ coluna.faixa_x }}" y="{{ grafico.topo }}" width="{{ coluna.faixa_largura }}" height="{{ grafico.altura_area }}"></rect>
+            {% for segmento in coluna.segmentos %}
+              {% if segmento.caminho %}
+                <path class="serie-{{ segmento.serie }}" d="{{ segmento.caminho }}"></path>
+              {% else %}
+                <rect class="serie-{{ segmento.serie }}" x="{{ segmento.x }}" y="{{ segmento.y }}" width="{{ segmento.largura }}" height="{{ segmento.altura }}"></rect>
+              {% endif %}
+            {% endfor %}
+            {% if coluna.total %}<text class="total" x="{{ coluna.centro }}" y="{{ coluna.y_total }}" aria-hidden="true">{{ coluna.total }}</text>{% endif %}
+            <text class="marca-x" x="{{ coluna.centro }}" y="{{ grafico.rotulo_y }}" aria-hidden="true">{{ coluna.rotulo }}</text>
+          </g>
+        {% endfor %}
+      </svg>
+      <div class="dica" role="status" hidden></div>
+    </div>
+    <details class="tabela-equivalente">
+      <summary>Ver os números em tabela</summary>
+      <table class="painel-tabela">
+        <thead>
+          <tr><th scope="col">Hora</th>{% for serie in series %}<th scope="col" class="num">{{ serie.rotulo }}</th>{% endfor %}<th scope="col" class="num">Total</th></tr>
+        </thead>
+        <tbody>
+          {% for coluna in grafico.colunas %}
+            <tr><th scope="row">{{ coluna.rotulo }}</th>{% for valor in coluna.valores %}<td class="num">{{ valor }}</td>{% endfor %}<td class="num">{{ coluna.total }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </details>
+  </section>
+</div>
+
+<div class="painel-colunas">
+  <section class="painel-cartao" aria-labelledby="titulo-estoque-refeicoes">
+    <h2 id="titulo-estoque-refeicoes">Refeições neste dia</h2>
+    <table class="painel-tabela">
+      <thead><tr><th scope="col">Refeição</th><th scope="col" class="num">Recebidas</th><th scope="col" class="num">Entregues</th><th scope="col" class="num">Saldo</th></tr></thead>
+      <tbody>
+        {% for linha in numeros.estoque_refeicoes %}
+          <tr><th scope="row">{{ linha.rotulo }}</th><td class="num">{{ linha.recebido }}</td><td class="num">{{ linha.entregue }}</td>
+            <td class="num"><strong>{{ linha.saldo }}</strong>{% if linha.saldo <= 0 %} <span class="selo selo-alerta">sem saldo</span>{% elif linha.saldo <= 20 %} <span class="selo selo-aviso">baixo</span>{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="painel-cartao" aria-labelledby="titulo-estoque-roupas">
+    <h2 id="titulo-estoque-roupas">Estoque de roupas</h2>
+    {% if numeros.estoque_roupas %}
+      <table class="painel-tabela">
+        <thead><tr><th scope="col">Peça</th><th scope="col">Tamanho</th><th scope="col" class="num">Saldo</th></tr></thead>
+        <tbody>
+          {% for item in numeros.estoque_roupas %}
+            <tr><th scope="row">{{ item.tipo_peca }}</th><td>{{ item.tamanho }}</td>
+              <td class="num"><strong>{{ item.saldo }}</strong>{% if item.saldo <= 0 %} <span class="selo selo-alerta">acabou</span>{% elif item.saldo <= 5 %} <span class="selo selo-aviso">baixo</span>{% endif %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="painel-nota">Nenhuma doação registrada ainda.</p>
+    {% endif %}
+  </section>
+</div>

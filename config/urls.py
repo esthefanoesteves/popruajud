@@ -21,5 +21,7 @@ urlpatterns = [
     path("credenciamento/", include("credenciamento.urls")),
     path("atender/", include("acesso.urls")),
     path("atender/", include("entregas.urls")),
+    # Coordenação: painel em tempo real e relatório do CNJ (UC-15, UC-16), dentro do painel administrativo.
+    path("admin/painel/", include("painel.urls")),
     path("admin/", admin.site.urls),
 ]

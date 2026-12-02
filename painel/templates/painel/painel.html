@@ -1,0 +1,53 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'painel/painel.css' %}">{% endblock %}
+{% block extrahead %}{{ block.super }}<script src="{% static 'painel/painel.js' %}" defer></script>{% endblock %}
+
+{% block breadcrumbs %}
+  <div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">Início</a> ›
+    <a href="{% url 'painel:lista' %}?todos=1">Painel</a> ›
+    {{ mutirao.nome }}
+  </div>
+{% endblock %}
+
+{% block content %}
+<div class="painel viz-root">
+  <p class="painel-local">{{ mutirao.local }} · {{ mutirao.data_inicio|date:"d/m/Y" }} a {{ mutirao.data_fim|date:"d/m/Y" }}
+    {% if mutirao.encerrado_em %}· <strong>encerrado em {{ mutirao.encerrado_em|date:"d/m/Y H:i" }}</strong>{% endif %}</p>
+
+  <div class="painel-filtros">
+    <form method="get" class="painel-dia">
+      <label for="dia">Dia</label>
+      <select name="dia" id="dia" data-enviar-ao-mudar>
+        {% for opcao in dias %}
+          <option value="{{ opcao|date:'Y-m-d' }}" {% if opcao == dia %}selected{% endif %}>{{ opcao|date:"D, d/m" }}</option>
+        {% endfor %}
+      </select>
+      <noscript><button type="submit" class="button">Ver</button></noscript>
+    </form>
+    <a class="button" href="{% url 'painel:relatorio' mutirao.pk %}">Relatório final do CNJ</a>
+    <div class="painel-nuvem">
+      {% if nuvem %}
+        {% if envio and envio.sucesso_em %}
+          <span>Último retrato na nuvem: {{ envio.sucesso_em|date:"d/m H:i" }}</span>
+        {% endif %}
+        {% if envio and envio.erro %}
+          <span class="selo selo-aviso" title="{{ envio.erro }}">última tentativa falhou</span>
+        {% endif %}
+        <form method="post" action="{% url 'painel:enviar' mutirao.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="button">Enviar agora</button>
+        </form>
+      {% else %}
+        <span class="painel-nota">Nuvem não configurada: o painel funciona só na rede local.</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div id="numeros" {% if ao_vivo %}data-atualizar="{{ intervalo }}" data-url="?parcial=1&amp;dia={{ dia|date:'Y-m-d' }}"{% endif %}>
+    {% include "painel/_numeros.html" %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'painel/painel.css' %}">{% endblock %}
+
+{% block breadcrumbs %}
+  <div class="breadcrumbs"><a href="{% url 'admin:index' %}">Início</a> › Painel</div>
+{% endblock %}
+
+{% block content %}
+<div class="painel">
+  {% if mutiroes %}
+    <table class="painel-tabela">
+      <thead><tr><th scope="col">Mutirão</th><th scope="col">Datas</th><th scope="col">Situação</th><th scope="col">Abrir</th></tr></thead>
+      <tbody>
+        {% for mutirao in mutiroes %}
+          <tr>
+            <th scope="row">{{ mutirao.nome }}</th>
+            <td>{{ mutirao.data_inicio|date:"d/m/Y" }} a {{ mutirao.data_fim|date:"d/m/Y" }}</td>
+            <td>{% if mutirao.encerrado_em %}Encerrado{% elif mutirao.pk in andamento %}Em andamento{% else %}Fora das datas{% endif %}</td>
+            <td><a href="{% url 'painel:painel' mutirao.pk %}">Painel</a> · <a href="{% url 'painel:relatorio' mutirao.pk %}">Relatório do CNJ</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p>Nenhum mutirão cadastrado. <a href="{% url 'admin:mutirao_mutirao_add' %}">Cadastrar mutirão</a></p>
+  {% endif %}
+</div>
+{% endblock %}

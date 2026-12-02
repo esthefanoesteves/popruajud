@@ -1,0 +1,103 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'painel/painel.css' %}">{% endblock %}
+{% block extrahead %}{{ block.super }}<script src="{% static 'painel/painel.js' %}" defer></script>{% endblock %}
+
+{% block breadcrumbs %}
+  <div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">Início</a> ›
+    {% if fonte == "nuvem" %}
+      <a href="{% url 'nuvem:lista' %}">Retratos</a> › <a href="{% url 'nuvem:painel' retrato.pk %}">{{ mutirao.nome }}</a> ›
+    {% else %}
+      <a href="{% url 'painel:painel' mutirao.pk %}">Painel · {{ mutirao.nome }}</a> ›
+    {% endif %}
+    Relatório final
+  </div>
+{% endblock %}
+
+{% block content %}
+<div class="painel relatorio">
+  <header class="relatorio-cabecalho">
+    <p class="relatorio-sobretitulo">Mutirão Pop Rua Jud · relatório final (RF-16)</p>
+    <p class="relatorio-mutirao"><strong>{{ mutirao.nome }}</strong> · {{ mutirao.local }}</p>
+    <p class="painel-nota">Gerado em {{ gerado_em|date:"d/m/Y H:i" }}{% if fonte == "nuvem" %}, a partir do último retrato recebido do servidor local{% endif %}.</p>
+  </header>
+
+  <div class="painel-filtros so-tela">
+    <button type="button" class="button" data-imprimir>Imprimir</button>
+    <a class="button" href="?formato=csv">Baixar planilha (CSV)</a>
+  </div>
+
+  <section class="painel-cartao" aria-labelledby="titulo-cnj">
+    <h2 id="titulo-cnj">Indicadores do CNJ</h2>
+    <table class="painel-tabela relatorio-tabela">
+      <thead><tr><th scope="col">Indicador</th><th scope="col" class="num">Atendimentos</th></tr></thead>
+      <tbody>
+        {% for item in relatorio.cnj %}
+          <tr><th scope="row">{{ item.nome }}</th><td class="num">{{ item.total }}</td></tr>
+        {% endfor %}
+      </tbody>
+      <tfoot><tr><th scope="row">Total dos 15 indicadores</th><td class="num"><strong>{{ relatorio.total_cnj }}</strong></td></tr></tfoot>
+    </table>
+    <p class="painel-nota">Cada atendimento conta no indicador do serviço prestado (RD-07). Serviços sem indicador, como corte de cabelo,
+      somam {{ relatorio.atendimentos_sem_indicador }} atendimentos e ficam fora destes 15 números.</p>
+  </section>
+
+  <div class="painel-colunas">
+    <section class="painel-cartao" aria-labelledby="titulo-totais">
+      <h2 id="titulo-totais">Totais do mutirão</h2>
+      <table class="painel-tabela">
+        <tbody>
+          <tr><th scope="row">Pessoas credenciadas</th><td class="num">{{ relatorio.credenciados }}</td></tr>
+          <tr><th scope="row">Com foto</th><td class="num">{{ relatorio.com_foto }}</td></tr>
+          <tr><th scope="row">Sem foto (credencial QR)</th><td class="num">{{ relatorio.sem_foto }}</td></tr>
+          <tr><th scope="row">Atendimentos em Serviços</th><td class="num">{{ relatorio.atendimentos }}</td></tr>
+          <tr><th scope="row">Cafés da manhã entregues</th><td class="num">{{ relatorio.cafes }}</td></tr>
+          <tr><th scope="row">Almoços entregues</th><td class="num">{{ relatorio.almocos }}</td></tr>
+          <tr><th scope="row">Peças de roupa entregues</th><td class="num">{{ relatorio.pecas }}</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="painel-cartao" aria-labelledby="titulo-prioridades">
+      <h2 id="titulo-prioridades">Atendimento prioritário</h2>
+      <table class="painel-tabela">
+        <tbody>
+          {% for item in relatorio.prioridades %}
+            <tr><th scope="row">{{ item.nome }}</th><td class="num">{{ item.total }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <section class="painel-cartao" aria-labelledby="titulo-por-dia">
+    <h2 id="titulo-por-dia">Por dia</h2>
+    <table class="painel-tabela">
+      <thead><tr><th scope="col">Dia</th><th scope="col" class="num">Credenciados</th><th scope="col" class="num">Atendimentos</th><th scope="col" class="num">Refeições</th><th scope="col" class="num">Peças de roupa</th></tr></thead>
+      <tbody>
+        {% for linha in relatorio.por_dia %}
+          <tr><th scope="row">{{ linha.dia_texto }}</th><td class="num">{{ linha.credenciados }}</td><td class="num">{{ linha.atendimentos }}</td><td class="num">{{ linha.refeicoes }}</td><td class="num">{{ linha.pecas }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="painel-cartao" aria-labelledby="titulo-instituicoes">
+    <h2 id="titulo-instituicoes">Atendimentos por instituição</h2>
+    {% if relatorio.por_instituicao %}
+      <table class="painel-tabela">
+        <thead><tr><th scope="col">Instituição</th><th scope="col" class="num">Atendimentos</th></tr></thead>
+        <tbody>
+          {% for linha in relatorio.por_instituicao %}
+            <tr><th scope="row">{{ linha.instituicao }}</th><td class="num">{{ linha.total }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="painel-nota">Nenhum atendimento registrado ainda.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
