@@ -37,7 +37,7 @@ def identificar(request, pessoa: Pessoa, acesso) -> None:
         "posto_id": request.posto.pk,
         "pessoa_id": pessoa.pk,
         "acesso_id": acesso.pk,
-        "metodo": acesso.get_metodo_display(),
+        "metodo": "pela credencial QR" if acesso.metodo == "QR" else "pelo rosto",
         "conferido": acesso.resultado == "CONFERENCIA",
         "em": timezone.now().isoformat(),
     }

@@ -55,6 +55,8 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # Arquivos estáticos servidos pela própria aplicação, sem CDN nem servidor extra (RNF-04).
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -127,6 +129,14 @@ if not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_SSL_REDIRECT = os.environ.get("DJANGO_SSL_REDIRECT", "1") == "1"
+# No evento, o HTTPS da rede local termina no Caddy (docker-compose.evento.yml), que avisa o Django.
+if os.environ.get("DJANGO_ATRAS_DE_PROXY", "0") == "1":
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+CSRF_TRUSTED_ORIGINS = [o for o in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",") if o]
+
+# RNF-03: cópia de segurança cifrada a cada hora, num segundo disco (comando copia_seguranca).
+COPIA_SEGURANCA_PASTA = Path(os.environ.get("COPIA_SEGURANCA_PASTA", BASE_DIR / "copias"))
+COPIA_SEGURANCA_MANTER = int(os.environ.get("COPIA_SEGURANCA_MANTER", "48"))
 
 LANGUAGE_CODE = "pt-br"
 TIME_ZONE = "America/Sao_Paulo"

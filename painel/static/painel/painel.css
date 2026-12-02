@@ -30,6 +30,7 @@
 }
 
 .painel { max-width: 1200px; }
+.painel [hidden] { display: none !important; }
 .painel h2 { font-size: 1rem; margin: 0 0 0.6rem; padding: 0; background: none; color: var(--body-fg); text-transform: none; letter-spacing: 0; }
 .painel-local { color: var(--body-quiet-color); margin: 0 0 0.8rem; }
 .painel-nota { color: var(--body-quiet-color); font-size: 0.85rem; margin: 0.5rem 0 0; }
@@ -43,7 +44,7 @@
 .painel-filtros .button, .painel-filtros a.button { padding: 0.5rem 0.9rem; display: inline-block; }
 
 /* KPIs: um número herói (credenciados) e os demais menores */
-.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.8rem; margin: 0 0 1.2rem; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.8rem; margin: 0 0 1.2rem; }
 .kpi {
   display: flex; flex-direction: column; gap: 0.15rem; padding: 0.8rem 1rem;
   border: 1px solid var(--hairline-color); border-radius: 8px; background: var(--body-bg);

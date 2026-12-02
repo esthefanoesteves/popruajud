@@ -1,5 +1,6 @@
-# Ambiente de desenvolvimento: PostgreSQL + Django.
+# Ambiente de desenvolvimento: PostgreSQL + Django com runserver e o código montado.
 # Uso: docker compose up --build
+# Para o servidor do evento, use docker-compose.evento.yml.
 
 services:
   db:
@@ -19,6 +20,7 @@ services:
 
   web:
     build: .
+    command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
     environment:
       DJANGO_DEBUG: "1"
       DJANGO_ALLOWED_HOSTS: "*"

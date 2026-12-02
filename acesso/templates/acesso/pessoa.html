@@ -10,7 +10,7 @@
       <p class="nome">{{ pessoa.nome_exibicao }}</p>
       <p class="credencial">Credencial nº {{ pessoa.credencial }}</p>
       {% if pessoa.prioridade %}<span class="selo-prioridade">Prioridade: {{ pessoa.get_prioridade_display }}</span>{% endif %}
-      <p class="nota">Identificada por: {{ metodo|lower }}{% if conferido %}, conferida por você{% endif %}.</p>
+      <p class="nota">Identificada {{ metodo }}{% if conferido %}, com a sua conferência{% endif %}.</p>
     </div>
   </div>
 

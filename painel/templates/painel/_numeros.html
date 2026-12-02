@@ -1,4 +1,5 @@
 {# Números do painel (RF-15). Recarregado sozinho a cada 30 s pela página; serve à tela local e à nuvem. #}
+{% load l10n %}
 <p class="painel-atualizado">
   Números de {{ numeros.dia_texto }} ·
   {% if fonte == "nuvem" %}retrato gerado às {{ gerado_em|time:"H:i:s" }}{% else %}atualizado às {{ agora|time:"H:i:s" }}{% endif %}
@@ -45,7 +46,7 @@
       <thead><tr><th scope="col">Setor</th><th scope="col" class="num">Neste dia</th><th scope="col" class="num">Na última hora</th></tr></thead>
       <tbody>
         {% for setor in numeros.setores %}
-          <tr><th scope="row">{{ setor.rotulo }}</th><td class="num">{{ setor.no_dia }}</td><td class="num">{{ setor.ultima_hora }}</td></tr>
+          <tr><th scope="row">{{ setor.rotulo }}</th><td class="num">{{ setor.no_dia }}</td><td class="num">{% if setor.ultima_hora is None %}—{% else %}{{ setor.ultima_hora }}{% endif %}</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -60,6 +61,7 @@
       {% endfor %}
     </ul>
     <div class="grafico">
+      {% localize off %}{# coordenadas do SVG com ponto decimal, não com a vírgula do pt-BR #}
       <svg class="grafico-svg" viewBox="0 0 {{ grafico.largura }} {{ grafico.altura }}" role="group" aria-labelledby="titulo-por-hora">
         <g class="grade" aria-hidden="true">
           {% for marca in grafico.marcas %}
@@ -83,6 +85,7 @@
           </g>
         {% endfor %}
       </svg>
+      {% endlocalize %}
       <div class="dica" role="status" hidden></div>
     </div>
     <details class="tabela-equivalente">

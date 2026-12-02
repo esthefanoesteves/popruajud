@@ -23,6 +23,9 @@
 
 * { box-sizing: border-box; }
 
+/* O atributo hidden vale mesmo em elemento com display próprio (camera-espera, prévia, botões). */
+[hidden] { display: none !important; }
+
 html { font-size: 18px; -webkit-text-size-adjust: 100%; }
 
 body {
