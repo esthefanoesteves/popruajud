@@ -1,0 +1,55 @@
+{% load static %}<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b3d91">
+  <title>{% block titulo %}PopRuaJud{% endblock %} · PopRuaJud</title>
+  <link rel="stylesheet" href="{% static 'core/celular.css' %}">
+  {% block cabeca %}{% endblock %}
+</head>
+<body class="{% block classe_corpo %}{% endblock %}">
+  <header class="topo">
+    <div class="topo-linha">
+      <span class="marca">PopRuaJud</span>
+      {% if user.is_authenticated %}
+        <span class="operador" title="Operador">{{ user.get_full_name|default:user.username }}</span>
+      {% endif %}
+    </div>
+    {% if user.is_authenticated %}
+      <div class="topo-linha">
+        {% if posto_atual %}
+          <span class="posto-atual"><strong>{{ posto_atual.nome }}</strong> · {{ posto_atual.get_setor_display }}</span>
+        {% else %}
+          <span class="posto-atual">Nenhum posto escolhido</span>
+        {% endif %}
+        <nav class="topo-acoes" aria-label="Conta">
+          <a href="{% url 'escolher_posto' %}?trocar=1">Trocar posto</a>
+          <form method="post" action="{% url 'sair' %}">
+            {% csrf_token %}
+            <button type="submit" class="link">Sair</button>
+          </form>
+        </nav>
+      </div>
+    {% endif %}
+  </header>
+
+  <main id="conteudo" class="conteudo">
+    {% if messages %}
+      <div class="mensagens" role="status" aria-live="polite">
+        {% for mensagem in messages %}
+          {% if "resultado" in mensagem.extra_tags %}
+            {# Resultado de uma entrega: grande e com ícone, nunca só pela cor (RNF-06, RNF-07). #}
+            <p class="resultado {% if mensagem.level_tag == 'error' %}resultado-bloqueado{% else %}resultado-ok{% endif %}">{{ mensagem }}</p>
+          {% else %}
+            <p class="aviso aviso-{{ mensagem.level_tag|default:'info' }}">{{ mensagem }}</p>
+          {% endif %}
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% block conteudo %}{% endblock %}
+  </main>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

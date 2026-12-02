@@ -1,0 +1,28 @@
+{% extends "celular/base.html" %}
+{% block titulo %}Credenciamento concluído{% endblock %}
+
+{% block conteudo %}
+  <p class="etapa-contador">Etapa 5 de 5</p>
+  <h1>{% if existente %}Pessoa já credenciada{% else %}Pronto{% endif %}</h1>
+
+  {% if existente %}
+    <p class="aviso aviso-warning">Esta pessoa já tinha credencial. Nada novo foi criado.</p>
+  {% endif %}
+
+  <p class="centro nota">Credencial nº</p>
+  <p class="numero-credencial">{{ pessoa.credencial }}</p>
+  <p class="nome-grande">{{ pessoa.nome_exibicao }}</p>
+  {% if pessoa.prioridade %}
+    <p class="centro"><span class="selo-prioridade">Prioridade: {{ pessoa.get_prioridade_display }}</span></p>
+  {% endif %}
+
+  {% if tem_foto %}
+    <p class="aviso aviso-success">Foto registrada. A pessoa já pode ser reconhecida pelo rosto nos postos.</p>
+  {% else %}
+    <p class="aviso aviso-warning"><strong>Entregue a credencial QR nº {{ pessoa.credencial }}.</strong>
+      Sem foto, a pessoa mostra o QR em todos os postos.</p>
+  {% endif %}
+
+  <a class="botao {% if not tem_foto %}botao-primario{% endif %}" href="{% url 'credenciamento:credencial' %}">Imprimir credencial QR</a>
+  <a class="botao botao-sucesso botao-grande" href="{% url 'credenciamento:pagina' %}">Credenciar próxima pessoa</a>
+{% endblock %}

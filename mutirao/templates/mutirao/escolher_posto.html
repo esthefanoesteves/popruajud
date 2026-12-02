@@ -1,0 +1,31 @@
+{% extends "celular/base.html" %}
+{% block titulo %}Escolher o posto{% endblock %}
+
+{% block conteudo %}
+  <h1>Em qual posto você está?</h1>
+
+  {% if grupos %}
+    {% for mutirao, postos in grupos.items %}
+      <section class="grupo-postos" aria-labelledby="mutirao-{{ mutirao.pk }}">
+        <h2 id="mutirao-{{ mutirao.pk }}">{{ mutirao.nome }}</h2>
+        <p class="nota">{{ mutirao.local }} · {{ mutirao.hora_abertura|time:"H\hi" }} às {{ mutirao.hora_encerramento|time:"H\hi" }}</p>
+        {% for posto in postos %}
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="posto" value="{{ posto.pk }}">
+            <button type="submit" class="botao {% if atual and atual.pk == posto.pk %}botao-primario{% endif %}">
+              {{ posto.nome }} · {{ posto.get_setor_display }}{% if atual and atual.pk == posto.pk %} (atual){% endif %}
+            </button>
+          </form>
+        {% endfor %}
+      </section>
+    {% endfor %}
+  {% else %}
+    <p class="aviso aviso-warning">Nenhum posto disponível para você agora. Os postos aparecem nos dias do mutirão.
+      Se precisar, fale com a coordenação.</p>
+  {% endif %}
+
+  {% if user.is_staff %}
+    <p><a class="link-grande" href="{% url 'admin:index' %}">Ir para o painel administrativo</a></p>
+  {% endif %}
+{% endblock %}
