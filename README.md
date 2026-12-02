@@ -84,7 +84,7 @@ python manage.py runserver
 - Telas dos postos: http://localhost:8000 (entre como `credenciador` ou `operador`, com a senha do `dados_demo`).
 - Painel administrativo: http://localhost:8000/admin (entre como `coordenacao` ou com o superusuário).
 
-O `dados_demo` cria um mutirão de ontem até daqui a 4 dias, com seis postos, as instituições e os 15 serviços do CNJ oferecidos, estoque de refeições e roupas e três operadores (`credenciador`, `operador` e `coordenacao`). Com `--movimento`, cria pessoas fictícias e um dia inteiro de atendimentos e entregas ontem, para o painel e o relatório terem números. Pode rodar de novo: o que já existe é aproveitado.
+O `dados_demo` cria um mutirão de ontem até daqui a 4 dias, com seis postos, as instituições e os 15 serviços do CNJ oferecidos, estoque de refeições e roupas e três operadores (`credenciador`, `operador` e `coordenacao`). Com `--movimento`, cria pessoas fictícias e um dia inteiro de atendimentos e entregas ontem, para o painel e o relatório terem números. Pode rodar de novo: o que já existe é aproveitado, e operador que já existia mantém a senha (use `--redefinir-senhas` para trocar).
 
 No PowerShell, `python` sem a venv ativa é o Python do Windows, que não tem Django. Use `.venv\Scripts\python.exe manage.py ...` ou ative a venv antes.
 

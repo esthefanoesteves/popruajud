@@ -85,13 +85,16 @@ class Command(BaseCommand):
     help = "Cria um mutirão de demonstração com postos, serviços, estoque e operadores."
 
     def add_arguments(self, parser):
-        parser.add_argument("--senha", required=True, help="Senha dos três operadores de demonstração.")
+        parser.add_argument("--senha", required=True,
+                            help="Senha dos operadores de demonstração criados agora. Quem já existe mantém a senha.")
+        parser.add_argument("--redefinir-senhas", action="store_true",
+                            help="Troca também a senha dos operadores de demonstração que já existem.")
         parser.add_argument("--movimento", type=int, default=0,
                             help="Quantas pessoas fictícias credenciar, com um dia de atendimentos e entregas.")
         parser.add_argument("--semente", type=int, default=2026, help="Semente do sorteio do movimento.")
 
     @transaction.atomic
-    def handle(self, *args, senha, movimento, semente, **options):
+    def handle(self, *args, senha, movimento, semente, redefinir_senhas=False, **options):
         if len(senha) < 8:
             raise CommandError("Use uma senha com pelo menos 8 caracteres.")
         hoje = timezone.localdate()
@@ -111,13 +114,17 @@ class Command(BaseCommand):
         for nome, setor in POSTOS:
             Posto.objects.get_or_create(mutirao=mutirao, nome=nome, defaults={"setor": setor})
 
-        usuarios = {}
+        usuarios, mantidos = {}, []
         for login, nome, sobrenome, perfil, equipe in OPERADORES:
-            usuario, _ = get_user_model().objects.get_or_create(
+            usuario, novo = get_user_model().objects.get_or_create(
                 username=login, defaults={"first_name": nome, "last_name": sobrenome, "is_staff": equipe}
             )
-            usuario.set_password(senha)
+            if novo or redefinir_senhas:
+                usuario.set_password(senha)
+            else:
+                mantidos.append(login)
             usuario.is_active = True
+            usuario.is_staff = usuario.is_staff or equipe
             usuario.save()
             usuario.groups.add(Group.objects.get(name=perfil))
             usuarios[perfil] = usuario
@@ -149,10 +156,11 @@ class Command(BaseCommand):
         if movimento:
             self._movimento(mutirao, movimento, random.Random(semente), usuarios, ofertas)
 
-        self.stdout.write(self.style.SUCCESS("Pronto. Operadores de demonstração (mesma senha):"))
+        self.stdout.write(self.style.SUCCESS("Pronto. Operadores de demonstração:"))
         for login, _, _, perfil, equipe in OPERADORES:
             onde = "telas do celular e /admin/" if equipe else "telas do celular"
-            self.stdout.write(f"  {login:<13} {perfil:<18} {onde}")
+            senha_usada = "senha mantida (já existia)" if login in mantidos else "senha informada"
+            self.stdout.write(f"  {login:<13} {perfil:<18} {onde:<28} {senha_usada}")
 
     def _movimento(self, mutirao, quantidade, sorte, usuarios, ofertas):
         """Pessoas fictícias, sem foto (usam o QR), com acessos, atendimentos e entregas ao longo de ontem.
