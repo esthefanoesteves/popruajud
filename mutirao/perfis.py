@@ -6,17 +6,53 @@ OPERADOR_POSTO = "Operador de posto"
 
 TODOS = [COORDENACAO, CREDENCIADOR, OPERADOR_POSTO]
 
-# Permissões do painel por perfil ("app.codename"), aplicadas ao fim de cada migrate.
+# Telas do celular: cada setor exige uma permissão (PERMISSAO_DO_SETOR em mutirao/postos.py).
+POSTO_DE_CREDENCIAMENTO = ["credenciamento.add_pessoa"]
+POSTOS_DE_ATENDIMENTO = [
+    # Serviços (UC-08 a UC-10)
+    "acesso.add_registroacesso",
+    "acesso.add_atendimento",
+    # Alimentos (UC-11 e UC-13)
+    "entregas.add_entregarefeicao",
+    "entregas.add_recebimentorefeicao",
+    # Roupas (UC-12 e UC-14)
+    "entregas.add_entregaroupa",
+    "entregas.add_doacaoroupa",
+]
+
+# Permissões por perfil ("app.codename"), aplicadas ao fim de cada migrate.
 PERMISSOES = {
     COORDENACAO: [
         # RF-19 (UC-04 e UC-05, RN-05): catálogo de serviços e instituições e a oferta por mutirão.
         *(f"acesso.{acao}_{modelo}"
           for modelo in ("servico", "instituicao", "ofertaservico")
           for acao in ("view", "add", "change", "delete")),
-        # Os serviços oferecidos ficam na tela do mutirão.
+        # UC-03: mutirão, postos e cotas. Os serviços oferecidos ficam na tela do mutirão.
         "mutirao.view_mutirao",
+        "mutirao.add_mutirao",
         "mutirao.change_mutirao",
+        "mutirao.view_posto",
+        "mutirao.add_posto",
+        "mutirao.change_posto",
+        # Consulta e correção dos credenciados no painel.
+        "credenciamento.view_pessoa",
+        "credenciamento.change_pessoa",
+        "credenciamento.view_dadosfaciais",
+        # Consulta do que os postos registraram.
+        "acesso.view_registroacesso",
+        "acesso.view_atendimento",
+        "entregas.view_entregarefeicao",
+        "entregas.view_recebimentorefeicao",
+        "entregas.view_entregaroupa",
+        "entregas.view_doacaoroupa",
+        # UC-17: auditoria, só leitura (RNF-12).
+        "auditoria.view_registroauditoria",
+        # A coordenação também pode operar qualquer posto.
+        *POSTO_DE_CREDENCIAMENTO,
+        *POSTOS_DE_ATENDIMENTO,
     ],
+    CREDENCIADOR: [*POSTO_DE_CREDENCIAMENTO],
+    OPERADOR_POSTO: [*POSTOS_DE_ATENDIMENTO],
 }
 
 

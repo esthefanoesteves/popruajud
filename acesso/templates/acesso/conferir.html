@@ -1,0 +1,27 @@
+{% extends "celular/base.html" %}
+{% block titulo %}Conferir a pessoa{% endblock %}
+
+{% block conteudo %}
+  <h1>Confira a pessoa</h1>
+  <p class="aviso aviso-warning">O rosto não foi confirmado com certeza. Compare a foto com a pessoa à sua frente
+    e decida. {% if total > 1 %}Possibilidade {{ numero }} de {{ total }}.{% endif %}</p>
+
+  <div class="cartao-pessoa cartao-conferencia">
+    <img src="{% url 'acesso:foto' pessoa.pk %}" alt="Foto de referência de {{ pessoa.nome_exibicao }}">
+    <div>
+      <p class="nome">{{ pessoa.nome_exibicao }}</p>
+      <p class="credencial">Credencial nº {{ pessoa.credencial }}</p>
+      {% if pessoa.prioridade %}<span class="selo-prioridade">Prioridade: {{ pessoa.get_prioridade_display }}</span>{% endif %}
+    </div>
+  </div>
+
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="candidato" value="{{ pessoa.pk }}">
+    <div class="botoes-lado">
+      <button type="submit" name="decisao" value="sim" class="botao botao-sucesso botao-grande">É esta pessoa</button>
+      <button type="submit" name="decisao" value="nao" class="botao botao-perigo botao-grande">Não é</button>
+    </div>
+  </form>
+  <p class="nota">Sua decisão fica registrada (RF-14). Na dúvida, peça a credencial QR.</p>
+{% endblock %}

@@ -1,0 +1,154 @@
+{% extends "celular/base.html" %}
+{% load static %}
+{% block titulo %}Credenciamento{% endblock %}
+
+{% block conteudo %}
+<form id="credenciamento" novalidate
+      data-checar-url="{% url 'credenciamento:checar_foto' %}"
+      data-enviar-url="{% url 'credenciamento:pagina' %}"
+      data-mesma-url="{% url 'credenciamento:mesma_pessoa' 0 %}"
+      data-tamanho-maximo="{{ tamanho_maximo }}">
+  {% csrf_token %}
+  <input type="hidden" name="codigo_envio" value="{{ codigo_envio }}">
+
+  <div id="status" role="alert" hidden></div>
+
+  {# Etapa 1: termo de consentimento (RF-04). O credenciador lê em voz alta. #}
+  <section class="etapa" data-etapa="termo" aria-labelledby="titulo-termo">
+    <p class="etapa-contador">Etapa 1 de 5</p>
+    <h1 id="titulo-termo" tabindex="-1">Termo da foto</h1>
+    <p class="nota">Leia em voz alta para a pessoa.</p>
+    <div class="termo">
+      <p>Vamos tirar uma foto do seu rosto. Ela serve para você ser reconhecido nos postos do mutirão (serviços, comida e roupas) sem precisar mostrar documento.</p>
+      <ul>
+        <li>A foto fica guardada com segurança pelo TRF3 e pela PRR3, também depois do mutirão.</li>
+        <li>A foto só serve para isso. Ninguém usa para vigiar você, e ela não vai para a polícia.</li>
+        <li>Se você não quiser foto, tudo bem: você recebe uma credencial com QR e tem os mesmos atendimentos.</li>
+      </ul>
+    </div>
+    <button type="button" class="botao botao-primario botao-grande" data-acao="aceitou">Aceitou a foto</button>
+    <button type="button" class="botao botao-grande" data-acao="recusou">Não quer foto</button>
+  </section>
+
+  {# Etapa 2: foto de referência (RF-05) e checagem de duplicidade (UC-06 A2). #}
+  <section class="etapa" data-etapa="foto" aria-labelledby="titulo-foto" hidden>
+    <p class="etapa-contador">Etapa 2 de 5</p>
+    <h1 id="titulo-foto" tabindex="-1">Foto do rosto</h1>
+    <p>Peça para a pessoa olhar para a câmera, sem boné e sem óculos escuros.</p>
+
+    <div id="area-camera">
+      <div class="camera">
+        <video id="video" autoplay playsinline muted></video>
+        <img id="previa" alt="Foto tirada agora" hidden>
+        <div class="moldura" aria-hidden="true"></div>
+        <div class="camera-espera" id="camera-espera">Abrindo a câmera…</div>
+      </div>
+      <p id="status-foto" class="status-camera" role="status" aria-live="polite"></p>
+
+      <div id="acoes-ao-vivo">
+        <button type="button" class="botao botao-primario botao-grande" data-acao="tirar">Tirar foto</button>
+        <button type="button" class="botao" data-acao="trocar-camera">Trocar câmera</button>
+      </div>
+      <div id="acoes-previa" hidden>
+        <button type="button" class="botao botao-primario botao-grande" data-acao="usar-foto">Usar esta foto</button>
+        <button type="button" class="botao" data-acao="tirar-outra">Tirar outra</button>
+      </div>
+      <label class="botao" for="arquivo-foto" id="abrir-nativa">
+        Abrir câmera do celular
+      </label>
+      <input type="file" accept="image/*" capture="environment" id="arquivo-foto" class="so-leitor" tabindex="-1">
+    </div>
+
+    <div id="parecido" hidden>
+      <div class="aviso aviso-warning">
+        <p><strong>Parece com alguém já credenciado.</strong> Compare com a pessoa à sua frente.</p>
+      </div>
+      <div class="cartao-pessoa">
+        <img id="parecido-foto" alt="Foto de referência da pessoa já credenciada">
+        <div>
+          <p class="nome" id="parecido-nome"></p>
+          <p class="credencial">Credencial nº <span id="parecido-credencial"></span></p>
+          <span id="parecido-prioridade" class="selo-prioridade" hidden></span>
+        </div>
+      </div>
+      <div class="botoes-lado">
+        <button type="button" class="botao botao-primario" data-acao="mesma">É a mesma pessoa</button>
+        <button type="button" class="botao" data-acao="outra">É outra pessoa</button>
+      </div>
+    </div>
+
+    <p><button type="button" class="link link-grande" data-acao="sem-foto">Seguir sem foto</button></p>
+    <button type="button" class="link link-grande voltar" data-acao="voltar">Voltar</button>
+  </section>
+
+  {# Etapa 3: dados mínimos (RF-03, RNF-10, RD-05). #}
+  <section class="etapa" data-etapa="dados" aria-labelledby="titulo-dados" hidden>
+    <p class="etapa-contador">Etapa 3 de 5</p>
+    <h1 id="titulo-dados" tabindex="-1">Dados da pessoa</h1>
+    <p class="aviso"><strong>Só o nome é obrigatório.</strong> Não peça documento.</p>
+
+    <div class="campo" data-campo="nome">
+      <label for="id_nome">Nome</label>
+      <input type="text" id="id_nome" name="nome" maxlength="150" autocomplete="off" autocapitalize="words" required>
+      <p class="erro-campo" hidden></p>
+    </div>
+    <div class="campo" data-campo="nome_social">
+      <label for="id_nome_social">Nome social</label>
+      <span class="ajuda">Como a pessoa quer ser chamada. Aparece nas telas e na credencial.</span>
+      <input type="text" id="id_nome_social" name="nome_social" maxlength="150" autocomplete="off" autocapitalize="words">
+      <p class="erro-campo" hidden></p>
+    </div>
+    <div class="campo" data-campo="data_nascimento">
+      <label for="id_data_nascimento">Data de nascimento</label>
+      <span class="ajuda">Só se a pessoa souber.</span>
+      <input type="date" id="id_data_nascimento" name="data_nascimento">
+      <p class="erro-campo" hidden></p>
+    </div>
+    <div class="campo" data-campo="documento">
+      <label for="id_documento">Documento</label>
+      <span class="ajuda">Só se a pessoa tiver: RG, CPF ou outro.</span>
+      <input type="text" id="id_documento" name="documento" maxlength="30" autocomplete="off">
+      <p class="erro-campo" hidden></p>
+    </div>
+    <button type="button" class="botao botao-primario botao-grande" data-acao="ir-triagem">Continuar</button>
+    <button type="button" class="link link-grande voltar" data-acao="voltar">Voltar</button>
+  </section>
+
+  {# Etapa 4: triagem (RF-07, RD-06, RN-06). #}
+  <section class="etapa" data-etapa="triagem" aria-labelledby="titulo-triagem" hidden>
+    <p class="etapa-contador">Etapa 4 de 5</p>
+    <h1 id="titulo-triagem" tabindex="-1">Triagem</h1>
+
+    <fieldset class="opcoes" data-campo="prioridade">
+      <legend>Atendimento prioritário</legend>
+      <label class="opcao"><input type="radio" name="prioridade" value="" checked><strong>Nenhuma</strong></label>
+      {% for valor, rotulo in prioridades %}
+        <label class="opcao"><input type="radio" name="prioridade" value="{{ valor }}"><strong>{{ rotulo }}</strong></label>
+      {% endfor %}
+      <p class="erro-campo" hidden></p>
+    </fieldset>
+
+    <fieldset class="opcoes" data-campo="servicos">
+      <legend>Serviços que a pessoa quer</legend>
+      {% for servico in servicos %}
+        <label class="opcao">
+          <input type="checkbox" name="servicos" value="{{ servico.pk }}">
+          <span><strong>{{ servico.nome }}</strong>{% if servico.descricao %}<span class="descricao">{{ servico.descricao }}</span>{% endif %}</span>
+        </label>
+      {% empty %}
+        <p class="nota">Nenhum serviço oferecido neste mutirão ainda.</p>
+      {% endfor %}
+      <p class="erro-campo" hidden></p>
+    </fieldset>
+
+    <button type="submit" class="botao botao-sucesso botao-grande" id="concluir">Concluir credenciamento</button>
+    <button type="button" class="link link-grande voltar" data-acao="voltar">Voltar</button>
+  </section>
+</form>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'core/comum.js' %}"></script>
+  <script src="{% static 'core/camera.js' %}"></script>
+  <script src="{% static 'credenciamento/credenciamento.js' %}"></script>
+{% endblock %}

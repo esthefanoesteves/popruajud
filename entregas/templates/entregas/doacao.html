@@ -1,0 +1,44 @@
+{% extends "celular/base.html" %}
+{% block titulo %}Doação de roupas{% endblock %}
+
+{% block conteudo %}
+  <h1>Doação de roupas</h1>
+  <p class="nota">Registre as peças que chegaram. Elas entram no estoque do posto de Roupas.</p>
+
+  <form method="post" class="formulario" novalidate>
+    {% csrf_token %}
+    <div class="campo {% if form.doador.errors %}campo-com-erro{% endif %}">
+      <label for="id_doador">Doador</label>
+      <input type="text" name="doador" id="id_doador" maxlength="150" list="doadores"
+             value="{{ form.doador.value|default:'' }}" autocomplete="off" required>
+      <datalist id="doadores">{% for nome in doadores %}<option value="{{ nome }}">{% endfor %}</datalist>
+      {% for erro in form.doador.errors %}<p class="erro-campo">{{ erro }}</p>{% endfor %}
+    </div>
+
+    <div class="campo {% if form.tipo_peca.errors %}campo-com-erro{% endif %}">
+      <label for="id_tipo_peca">Tipo de peça</label>
+      <input type="text" name="tipo_peca" id="id_tipo_peca" maxlength="60" list="pecas"
+             value="{{ form.tipo_peca.value|default:'' }}" autocomplete="off" required>
+      <datalist id="pecas">{% for nome in pecas %}<option value="{{ nome }}">{% endfor %}</datalist>
+      {% for erro in form.tipo_peca.errors %}<p class="erro-campo">{{ erro }}</p>{% endfor %}
+    </div>
+
+    <div class="campo {% if form.tamanho.errors %}campo-com-erro{% endif %}">
+      <label for="id_tamanho">Tamanho</label>
+      <input type="text" name="tamanho" id="id_tamanho" maxlength="20" list="tamanhos"
+             value="{{ form.tamanho.value|default:'' }}" autocomplete="off" autocapitalize="characters" required>
+      <datalist id="tamanhos">{% for nome in tamanhos %}<option value="{{ nome }}">{% endfor %}</datalist>
+      {% for erro in form.tamanho.errors %}<p class="erro-campo">{{ erro }}</p>{% endfor %}
+    </div>
+
+    <div class="campo {% if form.quantidade.errors %}campo-com-erro{% endif %}">
+      <label for="id_quantidade">Quantidade</label>
+      <input type="number" name="quantidade" id="id_quantidade" min="1" inputmode="numeric"
+             value="{{ form.quantidade.value|default:'' }}" required>
+      {% for erro in form.quantidade.errors %}<p class="erro-campo">{{ erro }}</p>{% endfor %}
+    </div>
+
+    <button type="submit" class="botao botao-primario botao-grande">Registrar doação</button>
+  </form>
+  <a class="link link-grande" href="{% url 'acesso:atender' %}">Voltar</a>
+{% endblock %}

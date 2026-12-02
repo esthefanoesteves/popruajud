@@ -1,0 +1,29 @@
+{% extends "celular/base.html" %}
+{% block titulo %}{{ pessoa.nome_exibicao }}{% endblock %}
+
+{% block conteudo %}
+  <div class="cartao-pessoa {% if not tem_foto %}sem-foto{% endif %}">
+    {% if tem_foto %}
+      <img src="{% url 'acesso:foto' pessoa.pk %}" alt="Foto de referência de {{ pessoa.nome_exibicao }}">
+    {% endif %}
+    <div>
+      <p class="nome">{{ pessoa.nome_exibicao }}</p>
+      <p class="credencial">Credencial nº {{ pessoa.credencial }}</p>
+      {% if pessoa.prioridade %}<span class="selo-prioridade">Prioridade: {{ pessoa.get_prioridade_display }}</span>{% endif %}
+      <p class="nota">Identificada por: {{ metodo|lower }}{% if conferido %}, conferida por você{% endif %}.</p>
+    </div>
+  </div>
+
+  {% if posto_atual.setor == "SERVICOS" %}
+    {% include "acesso/_servicos.html" %}
+  {% elif posto_atual.setor == "ALIMENTOS" %}
+    {% include "entregas/_alimentos.html" %}
+  {% elif posto_atual.setor == "ROUPAS" %}
+    {% include "entregas/_roupas.html" %}
+  {% endif %}
+
+  <form method="post" action="{% url 'acesso:proxima' %}">
+    {% csrf_token %}
+    <button type="submit" class="botao botao-primario botao-grande">Próxima pessoa</button>
+  </form>
+{% endblock %}

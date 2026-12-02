@@ -1,0 +1,15 @@
+{# Posto de Alimentos (UC-11, RF-10): um toque entrega; a segunda retirada no dia aparece bloqueada. #}
+{% for refeicao in refeicoes %}
+  {% if refeicao.pode %}
+    <form method="post" action="{% url 'entregas:refeicao' %}">
+      {% csrf_token %}
+      <input type="hidden" name="tipo" value="{{ refeicao.tipo }}">
+      <button type="submit" class="botao botao-sucesso botao-grande">Entregar {{ refeicao.rotulo|lower }}</button>
+    </form>
+  {% else %}
+    {% with ultima=refeicao.entregas|last %}
+      <p class="resultado resultado-bloqueado">{{ refeicao.rotulo }} já retirado hoje
+        <span class="detalhe">às {{ ultima.registrado_em|time:"H:i" }} no posto {{ ultima.posto.nome }}</span></p>
+    {% endwith %}
+  {% endif %}
+{% endfor %}

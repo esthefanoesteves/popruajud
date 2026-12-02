@@ -1,0 +1,77 @@
+{% extends "celular/base.html" %}
+{% load static %}
+{% block titulo %}{{ posto_atual.get_setor_display }}{% endblock %}
+
+{% block conteudo %}
+  <div id="identificacao" data-url="{% url 'acesso:identificar' %}" data-modo="{{ modo_inicial }}">
+    {% csrf_token %}
+    <h1 tabindex="-1">Quem é a pessoa?</h1>
+
+    {% if identificada %}
+      <p class="aviso">Atendendo agora: <strong>{{ identificada.credencial }} · {{ identificada.nome_exibicao }}</strong>.
+        <a href="{% url 'acesso:pessoa' %}">Voltar para a pessoa</a></p>
+    {% endif %}
+
+    <div class="abas" role="tablist" aria-label="Como identificar">
+      <button type="button" role="tab" class="aba" id="aba-face" data-modo="face" aria-selected="true" aria-controls="acoes-face">Rosto</button>
+      <button type="button" role="tab" class="aba" id="aba-qr" data-modo="qr" aria-selected="false" aria-controls="acoes-qr">Credencial QR</button>
+    </div>
+
+    <div class="camera">
+      <video id="video" autoplay playsinline muted></video>
+      <div class="moldura" id="moldura" aria-hidden="true"></div>
+      <div class="camera-espera" id="camera-espera">Abrindo a câmera…</div>
+    </div>
+    <p id="status-ident" class="status-camera" role="status" aria-live="polite"></p>
+
+    <div id="acoes-face" role="tabpanel" aria-labelledby="aba-face">
+      <button type="button" class="botao botao-primario botao-grande" data-acao="identificar">Identificar pelo rosto</button>
+    </div>
+    <div id="acoes-qr" role="tabpanel" aria-labelledby="aba-qr" hidden>
+      <p class="aviso">Aponte a câmera para o QR da credencial. A leitura é automática.</p>
+    </div>
+
+    <button type="button" class="botao" data-acao="trocar-camera">Trocar câmera</button>
+    <label class="botao" for="arquivo-ident">Abrir câmera do celular</label>
+    <input type="file" accept="image/*" capture="environment" id="arquivo-ident" class="so-leitor" tabindex="-1">
+  </div>
+
+  {% if posto_atual.setor == "ALIMENTOS" %}
+    <section aria-labelledby="titulo-estoque">
+      <h2 id="titulo-estoque">Refeições hoje</h2>
+      <table class="tabela">
+        <thead><tr><th>Refeição</th><th class="num">Recebidas</th><th class="num">Entregues</th><th class="num">Saldo</th></tr></thead>
+        <tbody>
+          {% for linha in refeicoes_estoque %}
+            <tr><td>{{ linha.rotulo }}</td><td class="num">{{ linha.recebido }}</td><td class="num">{{ linha.entregue }}</td>
+              <td class="num"><strong>{{ linha.saldo }}</strong>{% if linha.saldo <= 10 %} (baixo){% endif %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <a class="botao" href="{% url 'entregas:recebimento' %}">Registrar recebimento de refeições</a>
+    </section>
+  {% elif posto_atual.setor == "ROUPAS" %}
+    <section aria-labelledby="titulo-estoque">
+      <h2 id="titulo-estoque">Estoque de roupas</h2>
+      {% if roupas_estoque %}
+        <table class="tabela">
+          <thead><tr><th>Peça</th><th>Tamanho</th><th class="num">Saldo</th></tr></thead>
+          <tbody>
+            {% for item in roupas_estoque %}
+              <tr><td>{{ item.tipo_peca }}</td><td>{{ item.tamanho }}</td><td class="num">{{ item.saldo }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="aviso aviso-warning">Nenhuma peça no estoque. Registre as doações recebidas.</p>
+      {% endif %}
+      <a class="botao" href="{% url 'entregas:doacao' %}">Registrar doação de roupas</a>
+    </section>
+  {% endif %}
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'core/comum.js' %}"></script>
+  <script src="{% static 'core/camera.js' %}"></script>
+  <script src="{% static 'acesso/atender.js' %}"></script>
+{% endblock %}

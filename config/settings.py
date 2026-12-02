@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "core",
     "mutirao",
     "credenciamento",
     "acesso",
@@ -63,6 +64,11 @@ MIDDLEWARE = [
 
 ROOT_URLCONF = "config.urls"
 
+# Telas do celular (UC-01): login próprio, com campos e botões grandes.
+LOGIN_URL = "entrar"
+LOGIN_REDIRECT_URL = "inicio"
+LOGOUT_REDIRECT_URL = "entrar"
+
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
@@ -73,6 +79,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "core.contexto.posto_atual",
             ],
         },
     },
@@ -137,3 +144,8 @@ FACE_MODELO_DETECTOR = BASE_DIR / "modelos" / "face_detection_yunet_2023mar.onnx
 FACE_MODELO_RECONHECEDOR = BASE_DIR / "modelos" / "face_recognition_sface_2021dec.onnx"
 # RNF-09: limiar ajustável. 0.363 é o valor indicado pelo OpenCV para o SFace (cosseno).
 FACE_LIMIAR = float(os.environ.get("FACE_LIMIAR", "0.363"))
+# RF-14 / RD-04: entre este valor e o FACE_LIMIAR, o posto mostra a foto de referência para o
+# operador conferir. Abaixo dele não há ninguém parecido, e o operador pede a credencial QR.
+FACE_LIMIAR_CONFERENCIA = float(os.environ.get("FACE_LIMIAR_CONFERENCIA", "0.2"))
+# Foto enviada pelo celular: o navegador já reduz para 640 px; acima disto é recusada.
+FOTO_TAMANHO_MAXIMO = 5 * 1024 * 1024

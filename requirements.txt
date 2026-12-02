@@ -5,3 +5,4 @@ bcrypt==5.0.0
 cryptography==50.0.2
 numpy==2.5.3
 opencv-python-headless==4.14.0.94
+segno==1.6.6

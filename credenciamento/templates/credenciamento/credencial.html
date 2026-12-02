@@ -1,0 +1,49 @@
+{% load static %}<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Credencial {{ pessoa.credencial }} · PopRuaJud</title>
+  <link rel="stylesheet" href="{% static 'core/celular.css' %}">
+  <link rel="stylesheet" href="{% static 'credenciamento/credencial.css' %}">
+</head>
+<body>
+  <main class="conteudo">
+    <div class="so-tela">
+      <h1>Credencial QR</h1>
+      <p class="nota">O QR leva só um código aleatório, sem dados pessoais (RF-06).</p>
+      <nav class="formatos" aria-label="Formato">
+        <a href="?formato=cracha" {% if formato == "cracha" %}aria-current="page"{% endif %}>Crachá</a>
+        <a href="?formato=pulseira" {% if formato == "pulseira" %}aria-current="page"{% endif %}>Pulseira</a>
+      </nav>
+      <button type="button" class="botao botao-primario" id="imprimir">Imprimir</button>
+      <a class="botao" href="{{ voltar_url }}">Voltar</a>
+    </div>
+
+    {% if formato == "pulseira" %}
+      <article class="pulseira" aria-label="Pulseira da credencial {{ pessoa.credencial }}">
+        <div class="pulseira-qr">{{ qr }}</div>
+        <div class="pulseira-texto">
+          <span class="pulseira-numero">{{ pessoa.credencial }}</span>
+          <span class="pulseira-nome">{{ pessoa.nome_exibicao }}</span>
+          {% if pessoa.prioridade %}<span class="pulseira-prioridade">★ {{ pessoa.get_prioridade_display }}</span>{% endif %}
+        </div>
+      </article>
+    {% else %}
+      <article class="cracha" aria-label="Crachá da credencial {{ pessoa.credencial }}">
+        <div class="cracha-qr">{{ qr }}</div>
+        <div class="cracha-texto">
+          <p class="cracha-marca">PopRuaJud</p>
+          <p class="cracha-mutirao">{{ pessoa.mutirao.nome }}</p>
+          <p class="cracha-numero">{{ pessoa.credencial }}</p>
+          <p class="cracha-nome">{{ pessoa.nome_exibicao }}</p>
+          {% if pessoa.prioridade %}<p class="cracha-prioridade">★ Prioridade: {{ pessoa.get_prioridade_display }}</p>{% endif %}
+        </div>
+      </article>
+    {% endif %}
+  </main>
+  <script>
+    document.getElementById("imprimir").addEventListener("click", function () { window.print(); });
+  </script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+{# Posto de Serviços: entrada liberada (UC-09) e registro de atendimento com um toque (UC-10). #}
+<p class="resultado resultado-ok">Entrada liberada em Serviços</p>
+
+<h2>Registrar atendimento</h2>
+{% if ofertas_desejadas %}
+  <h3 class="subtitulo">Pediu na triagem</h3>
+  {% for oferta in ofertas_desejadas %}
+    <form method="post" action="{% url 'acesso:atendimento' %}">
+      {% csrf_token %}
+      <input type="hidden" name="oferta" value="{{ oferta.pk }}">
+      <button type="submit" class="botao botao-oferta botao-destaque">
+        <span><strong>{{ oferta.servico.nome }}</strong><span class="descricao">{{ oferta.instituicao }}</span></span>
+      </button>
+    </form>
+  {% endfor %}
+{% endif %}
+{% if outras_ofertas %}
+  {% if ofertas_desejadas %}<h3 class="subtitulo">Outros serviços</h3>{% endif %}
+  {% for oferta in outras_ofertas %}
+    <form method="post" action="{% url 'acesso:atendimento' %}">
+      {% csrf_token %}
+      <input type="hidden" name="oferta" value="{{ oferta.pk }}">
+      <button type="submit" class="botao botao-oferta">
+        <span><strong>{{ oferta.servico.nome }}</strong><span class="descricao">{{ oferta.instituicao }}</span></span>
+      </button>
+    </form>
+  {% endfor %}
+{% endif %}
+{% if not ofertas_desejadas and not outras_ofertas %}
+  <p class="aviso aviso-warning">Nenhum serviço oferecido neste mutirão. Fale com a coordenação.</p>
+{% endif %}
+
+{% if atendimentos_hoje %}
+  <h2>Atendimentos de hoje</h2>
+  <ul class="lista">
+    {% for item in atendimentos_hoje %}
+      <li>{{ item.registrado_em|time:"H:i" }} · {{ item.oferta.servico.nome }} · {{ item.oferta.instituicao }}</li>
+    {% endfor %}
+  </ul>
+{% endif %}

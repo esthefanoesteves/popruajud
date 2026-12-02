@@ -1,0 +1,34 @@
+{# Posto de Roupas (UC-12, RF-12): cota por pessoa, com tipo e tamanho do estoque (RF-13). #}
+{% if restante > 0 %}
+  <p class="aviso">Pode levar mais <strong>{{ restante }}</strong> de {{ cota }} peças.</p>
+  {% if estoque %}
+    <h2>Escolha a peça</h2>
+    {% for item in estoque %}
+      <form method="post" action="{% url 'entregas:roupa' %}" class="linha-peca">
+        {% csrf_token %}
+        <input type="hidden" name="tipo_peca" value="{{ item.tipo_peca }}">
+        <input type="hidden" name="tamanho" value="{{ item.tamanho }}">
+        <label class="so-leitor" for="quantidade-{{ forloop.counter }}">Quantidade de {{ item.tipo_peca }} {{ item.tamanho }}</label>
+        <select name="quantidade" id="quantidade-{{ forloop.counter }}">
+          {% for numero in item.opcoes %}<option value="{{ numero }}">{{ numero }}</option>{% endfor %}
+        </select>
+        <button type="submit" class="botao botao-oferta">
+          <span><strong>{{ item.tipo_peca }} · {{ item.tamanho }}</strong><span class="descricao">{{ item.saldo }} no estoque</span></span>
+        </button>
+      </form>
+    {% endfor %}
+  {% else %}
+    <p class="aviso aviso-warning">Nenhuma peça no estoque. Registre as doações recebidas.</p>
+  {% endif %}
+{% else %}
+  <p class="resultado resultado-bloqueado">Cota de roupas usada<span class="detalhe">{{ cota }} de {{ cota }} peças</span></p>
+{% endif %}
+
+{% if retiradas %}
+  <h2>Já retirou neste mutirão</h2>
+  <ul class="lista">
+    {% for item in retiradas %}
+      <li>{{ item.registrado_em|date:"d/m H:i" }} · {{ item.quantidade }} {{ item.tipo_peca }} {{ item.tamanho }}</li>
+    {% endfor %}
+  </ul>
+{% endif %}
