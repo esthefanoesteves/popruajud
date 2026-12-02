@@ -61,7 +61,7 @@ flowchart LR
 | `painel/` | Gestão | Painel em tempo real, relatório do CNJ, retratos para a nuvem | RF-15, RF-16, RD-07, RNF-04 |
 | `auditoria/` | Auditoria | Trilha somente de inclusão | RF-17, RNF-12 |
 | `config/` | Configuração | Settings (bcrypt, sessão de 15 min, HTTPS), endereços locais e da nuvem | RNF-08 |
-| `tests/` e `e2e/` | Testes | 125 testes automáticos (pytest) e o teste de ponta a ponta no navegador (`e2e/LEIA-ME.md`) | 3.i |
+| `tests/` e `e2e/` | Testes | 126 testes automáticos (pytest) e o teste de ponta a ponta no navegador (`e2e/LEIA-ME.md`) | 3.i |
 
 As regras de negócio ficam nos módulos `regras.py` de cada app; as telas (`views.py`) só validam a entrada e chamam as regras. Toda gravação registra na auditoria.
 
@@ -118,6 +118,7 @@ O servidor local fica no local do mutirão, ligado a um roteador Wi-Fi próprio.
    docker compose -f docker-compose.evento.yml up -d --build
    docker compose -f docker-compose.evento.yml exec web python manage.py createsuperuser
    ```
+   Confira com `docker compose -f docker-compose.evento.yml ps`: `db` e `web` aparecem como *healthy*. O `web` roda as migrações ao subir, e `retratos` e `copias` só começam depois dele.
 5. **Certificado nos celulares:** o Caddy cria uma autoridade certificadora própria para o HTTPS da rede local. Copie o certificado raiz e instale uma vez em cada celular dos postos:
    ```bash
    docker compose -f docker-compose.evento.yml cp https:/data/caddy/pki/authorities/local/root.crt ./certificado-popruajud.crt
@@ -128,7 +129,9 @@ O servidor local fica no local do mutirão, ligado a um roteador Wi-Fi próprio.
 7. **No evento:** cada operador abre `https://<ENDERECO_LOCAL>` no celular, entra e escolhe o posto.
 8. **Fim:** gere o relatório final do CNJ e encerre o mutirão na tela dele (botão **Encerrar mutirão**).
 
-O mesmo `docker-compose.evento.yml` sobe três serviços auxiliares com a mesma imagem: `retratos` (envio à nuvem a cada 5 minutos), `copias` (cópia cifrada de hora em hora na `PASTA_COPIAS`) e `https` (Caddy). Para restaurar uma cópia num banco novo e migrado:
+O mesmo `docker-compose.evento.yml` sobe três serviços auxiliares com a mesma imagem: `retratos` (envio à nuvem a cada 5 minutos), `copias` (cópia cifrada de hora em hora na `PASTA_COPIAS`) e `https` (Caddy). O `copias` faz a primeira cópia ao subir e não copia banco sem nenhum mutirão cadastrado.
+
+Se o banco se perder: suba de novo (o `web` cria um banco novo e migrado) e restaure a cópia mais recente da `PASTA_COPIAS`, que o `web` enxerga em `/copias`. O nome do arquivo traz a data e a hora.
 
 ```bash
 docker compose -f docker-compose.evento.yml exec web python manage.py restaurar_copia /copias/<arquivo>.json.gz.aes

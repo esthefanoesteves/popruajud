@@ -378,7 +378,14 @@ def test_copia_de_seguranca_cifrada_e_restauracao(movimento, tmp_path, settings)
     assert ana.nome == "Ana"
 
 
-def test_restaurar_com_chave_errada(tmp_path, settings, db):
+def test_copia_nao_copia_banco_sem_mutirao(tmp_path, db, capsys):
+    # Banco novo, subido para restaurar: a cópia vazia não pode virar a mais recente da pasta.
+    call_command("copia_seguranca", "--pasta", str(tmp_path))
+    assert not list(tmp_path.glob("popruajud-*"))
+    assert "nada para copiar" in capsys.readouterr().out
+
+
+def test_restaurar_com_chave_errada(tmp_path, settings, mutirao):
     call_command("copia_seguranca", "--pasta", str(tmp_path))
     copia = next(tmp_path.glob("popruajud-*.json.gz.aes"))
     settings.CHAVE_DADOS_FACIAIS = b"x" * 32
