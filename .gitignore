@@ -23,3 +23,14 @@ relatorios/
 # Editores
 .vscode/
 .idea/
+
+# Teste de ponta a ponta (e2e/): fotos, câmeras, prints e banco ficam fora do Git
+e2e.sqlite3
+cameras/
+prints/
+*.y4m
+.venv-e2e/
+e2e/qr-*.png
+
+# Documentação de entrega (Word e PDF para o Teams)
+entrega/
