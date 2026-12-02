@@ -1,11 +1,13 @@
 from django.contrib import admin
+from django.urls import reverse
+from django.utils.html import format_html
 
 from .models import DadosFaciais, Pessoa
 
 
 @admin.register(Pessoa)
 class PessoaAdmin(admin.ModelAdmin):
-    list_display = ["credencial", "nome_exibicao", "prioridade", "consentiu_foto", "mutirao"]
+    list_display = ["credencial", "nome_exibicao", "prioridade", "consentiu_foto", "mutirao", "ficha"]
     list_filter = ["mutirao", "prioridade", "consentiu_foto"]
     search_fields = ["nome", "nome_social", "numero_credencial"]
     readonly_fields = ["numero_credencial", "token_qr", "credenciado_por", "credenciado_em"]
@@ -15,6 +17,10 @@ class PessoaAdmin(admin.ModelAdmin):
         if not change:
             obj.credenciado_por = request.user
         super().save_model(request, obj, form, change)
+
+    @admin.display(description="Credencial")
+    def ficha(self, obj):
+        return format_html('<a href="{}">Ficha e QR</a>', reverse("credenciamento:ficha", args=[obj.pk]))
 
 
 @admin.register(DadosFaciais)

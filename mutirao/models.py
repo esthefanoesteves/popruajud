@@ -2,6 +2,7 @@
 
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils import timezone
 
 
 class Setor(models.TextChoices):
@@ -9,6 +10,17 @@ class Setor(models.TextChoices):
     SERVICOS = "SERVICOS", "Serviços"
     ALIMENTOS = "ALIMENTOS", "Alimentos"
     ROUPAS = "ROUPAS", "Roupas"
+
+
+class MutiraoQuerySet(models.QuerySet):
+    def abertos(self):
+        """Mutirões ainda não encerrados (RF-18)."""
+        return self.filter(encerrado_em__isnull=True)
+
+    def atual(self):
+        """O mutirão aberto em andamento ou, se não houver, o próximo."""
+        hoje = timezone.localdate()
+        return self.abertos().filter(data_fim__gte=hoje).order_by("data_inicio").first()
 
 
 class Mutirao(models.Model):
@@ -26,6 +38,8 @@ class Mutirao(models.Model):
     # RF-18: marca o fim do tratamento dos dados faciais.
     encerrado_em = models.DateTimeField(null=True, blank=True)
 
+    objects = MutiraoQuerySet.as_manager()
+
     class Meta:
         verbose_name = "mutirão"
         verbose_name_plural = "mutirões"
@@ -33,6 +47,10 @@ class Mutirao(models.Model):
 
     def __str__(self):
         return self.nome
+
+    @property
+    def aberto(self) -> bool:
+        return self.encerrado_em is None
 
     def clean(self):
         if self.data_inicio and self.data_fim and self.data_fim < self.data_inicio:

@@ -1,0 +1,23 @@
+<div class="pj-areas">
+  {% for item in areas %}
+    <article class="pj-area">
+      <div class="pj-area-topo">
+        <span class="pj-area-icone">{% include "portal/_icone.html" with nome=item.area.chave %}</span>
+        <span class="pj-area-perfil">{{ item.area.perfil }}</span>
+      </div>
+      <h3 class="pj-area-titulo">{{ item.area.titulo }}</h3>
+      <p class="pj-area-texto">{{ item.area.descricao }}</p>
+      <a class="pj-area-principal" href="{{ item.principal.url }}">
+        <span>{{ item.principal.rotulo }}</span>
+        {% include "portal/_icone.html" with nome="seta" %}
+      </a>
+      {% if item.outros %}
+        <ul class="pj-area-links">
+          {% for link in item.outros %}
+            <li><a href="{{ link.url }}">{{ link.rotulo }}</a></li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </article>
+  {% endfor %}
+</div>

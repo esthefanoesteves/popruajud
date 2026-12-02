@@ -1,0 +1,78 @@
+{% load static %}<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>PopRuaJud · Áreas de acesso</title>
+  <link rel="icon" href="{% static 'portal/marca.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'portal/tema.css' %}">
+  <script src="{% static 'admin/js/theme.js' %}"></script>
+</head>
+<body class="pj-portal">
+  <div class="pj-hero-fundo">
+    <header class="pj-topo pj-largura">
+      <a class="pj-marca" href="{% url 'inicio' %}">
+        {% include "portal/_marca.html" %}
+        <span class="pj-marca-texto">PopRuaJud<small>Controle de acesso</small></span>
+      </a>
+      <nav class="pj-topo-acoes" aria-label="Conta">
+        {% if user.is_authenticated %}
+          <span class="pj-usuario">
+            <span class="pj-avatar" aria-hidden="true">{{ user.get_username|first|upper }}</span>
+            {% firstof user.get_short_name user.get_username %}
+          </span>
+          {% if user.is_staff %}
+            <a class="pj-botao pj-botao--fantasma" href="{% url 'admin:index' %}">Painel</a>
+          {% endif %}
+          <form method="post" action="{% url 'admin:logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="pj-botao pj-botao--fantasma">Sair</button>
+          </form>
+        {% else %}
+          <a class="pj-botao pj-botao--claro" href="{% url 'admin:login' %}?next={% url 'inicio' %}">Entrar</a>
+        {% endif %}
+        {% include "portal/_tema.html" %}
+      </nav>
+    </header>
+
+    <section class="pj-hero pj-largura">
+      <p class="pj-sobretitulo">Mutirão Pop Rua Jud</p>
+      <h1>Áreas de acesso da <span class="pj-destaque">equipe</span></h1>
+      {% if user.is_authenticated %}
+        <p class="pj-hero-texto">Olá, {% firstof user.get_short_name user.get_username %}. Estas são as áreas liberadas para o seu perfil.</p>
+      {% else %}
+        <p class="pj-hero-texto">Escolha a sua área e entre com o usuário e a senha que a coordenação cadastrou para você. Cada perfil vê só o que precisa para atender.</p>
+      {% endif %}
+      {% if mutirao %}
+        <p class="pj-evento">
+          <span class="pj-evento-selo{% if em_andamento %} pj-evento-selo--agora{% endif %}">{% if em_andamento %}Em andamento{% else %}Próximo mutirão{% endif %}</span>
+          <span><strong>{{ mutirao.nome }}</strong> · {{ mutirao.local }} · {{ mutirao.data_inicio|date:"d/m" }} a {{ mutirao.data_fim|date:"d/m/Y" }} · {{ mutirao.hora_abertura|time:"H:i" }} às {{ mutirao.hora_encerramento|time:"H:i" }}</span>
+        </p>
+      {% endif %}
+    </section>
+  </div>
+
+  <main class="pj-conteudo pj-largura">
+    <h2 class="pj-oculto">Áreas</h2>
+    {% if areas %}
+      {% include "portal/_areas.html" %}
+    {% else %}
+      <div class="pj-aviso">
+        <span class="pj-area-icone">{% include "portal/_icone.html" with nome="auditoria" %}</span>
+        <div>
+          <h3>Seu usuário ainda não tem áreas liberadas</h3>
+          <p>Peça à coordenação do mutirão para incluir você em um perfil: Coordenação, Credenciador ou Operador de posto.</p>
+        </div>
+      </div>
+    {% endif %}
+  </main>
+
+  <footer class="pj-rodape">
+    <div class="pj-largura pj-rodape-linha">
+      <span>PopRuaJud · Controle de acesso do mutirão</span>
+      <span class="pj-rodape-selo">{% include "portal/_icone.html" with nome="ok" %} Fotos e modelos faciais cifrados e usados só com consentimento</span>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,33 @@
+{% extends "portal/base_app.html" %}
+{% load static %}
+
+{% block titulo %}Painel · {{ mutirao.nome }}{% endblock %}
+{% block contexto %}Painel em tempo real{% endblock %}
+{% block largura %}pj-app-largura--larga{% endblock %}
+
+{% block conteudo %}
+<div class="pj-pagina-topo pj-pagina-topo--acoes">
+  <div>
+    <p class="pj-sobretitulo">Painel em tempo real</p>
+    <h1>{{ mutirao.nome }}</h1>
+    <p class="pj-subtitulo">{{ mutirao.local }} · {{ mutirao.data_inicio|date:"d/m" }} a {{ mutirao.data_fim|date:"d/m/Y" }}{% if not mutirao.aberto %} · encerrado{% endif %}</p>
+  </div>
+  <a class="pj-botao-secundario" href="{% url 'mutirao:relatorio' mutirao.pk %}">Relatório</a>
+</div>
+
+<form method="get" class="pj-filtros-linha">
+  <label class="pj-rotulo" for="dia">Dia</label>
+  <select id="dia" name="dia" data-enviar-ao-mudar>
+    {% for opcao in dias %}
+      <option value="{{ opcao|date:'Y-m-d' }}"{% if opcao == dia %} selected{% endif %}>{{ opcao|date:"d/m (D)" }}{% if opcao == hoje %} · hoje{% endif %}</option>
+    {% endfor %}
+    <option value="todos"{% if not dia %} selected{% endif %}>Todos os dias</option>
+  </select>
+  <button type="submit" class="pj-botao-secundario pj-sem-js">Ver</button>
+</form>
+
+<div id="painel" class="pj-painel"{% if mutirao.aberto %} data-atualizar="{% url 'mutirao:painel' mutirao.pk %}?parcial=1&amp;dia={% if dia %}{{ dia|date:'Y-m-d' }}{% else %}todos{% endif %}" data-intervalo="15"{% endif %}>
+  {% include "mutirao/_painel.html" %}
+</div>
+{% endblock %}
+

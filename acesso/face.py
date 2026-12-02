@@ -33,6 +33,22 @@ def similaridade_cosseno(a: np.ndarray, b: np.ndarray) -> float:
     return float(np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b)))
 
 
+def mais_parecido(
+    modelo: np.ndarray, candidatos: Iterable[tuple[Hashable, np.ndarray]]
+) -> tuple[Hashable | None, float]:
+    """O candidato mais parecido com o rosto capturado, passe ou não do limiar.
+
+    Abaixo do limiar ele vai para a conferência do operador (RF-14 / RD-04).
+    Sem candidatos, devolve (None, -1.0).
+    """
+    melhor_chave, melhor = None, -1.0
+    for chave, referencia in candidatos:
+        s = similaridade_cosseno(modelo, referencia)
+        if s > melhor:
+            melhor_chave, melhor = chave, s
+    return melhor_chave, melhor
+
+
 def identificar(
     modelo: np.ndarray, candidatos: Iterable[tuple[Hashable, np.ndarray]], limiar: float
 ) -> tuple[Hashable | None, float]:
@@ -41,11 +57,7 @@ def identificar(
     Devolve (chave, similaridade) se passar do limiar, ou (None, melhor similaridade)
     para o operador conferir (RF-14 / RD-04).
     """
-    melhor_chave, melhor = None, -1.0
-    for chave, referencia in candidatos:
-        s = similaridade_cosseno(modelo, referencia)
-        if s > melhor:
-            melhor_chave, melhor = chave, s
+    melhor_chave, melhor = mais_parecido(modelo, candidatos)
     if melhor >= limiar:
         return melhor_chave, melhor
     return None, melhor
@@ -85,6 +97,21 @@ class ReconhecedorFacial:
             maior = max(rostos, key=lambda r: r[2] * r[3])
             alinhado = self._reconhecedor.alignCrop(img, maior)
             return self._reconhecedor.feature(alinhado).copy()
+
+    def foto_de_referencia(self, imagem: bytes) -> bytes:
+        """A foto que fica guardada: no máximo 640 px, em JPEG e sem metadados (como o GPS)."""
+        cv2 = self._cv2
+        img = cv2.imdecode(np.frombuffer(imagem, np.uint8), cv2.IMREAD_COLOR)
+        if img is None:
+            raise FaceNaoEncontrada("Imagem inválida.")
+        altura, largura = img.shape[:2]
+        if max(altura, largura) > LARGURA_MAXIMA:
+            escala = LARGURA_MAXIMA / max(altura, largura)
+            img = cv2.resize(img, (round(largura * escala), round(altura * escala)))
+        ok, jpeg = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 85])
+        if not ok:
+            raise FaceNaoEncontrada("Imagem inválida.")
+        return jpeg.tobytes()
 
     def confere(self, modelo: np.ndarray, referencia: np.ndarray) -> tuple[bool, float]:
         """Comparação 1:1 com a referência de uma pessoa específica."""

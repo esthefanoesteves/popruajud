@@ -1,0 +1,77 @@
+{% extends "portal/base_app.html" %}
+{% load static %}
+
+{% block titulo %}Credenciar pessoa{% endblock %}
+{% block contexto %}Credenciamento{% endblock %}
+
+{% block conteudo %}
+<div class="pj-pagina-topo">
+  <p class="pj-sobretitulo">Credenciamento</p>
+  <h1>Credenciar pessoa</h1>
+  <p class="pj-subtitulo">Só o nome é obrigatório. A pessoa pode não saber ou não ter os outros dados.</p>
+</div>
+
+{% if parecida %}
+  <div class="pj-alerta pj-alerta--aviso" role="alert">
+    <strong>Parece ser a credencial {{ parecida.pessoa.credencial }} · {{ parecida.pessoa.nome_exibicao }}</strong>
+    <p>Similaridade {{ parecida.similaridade|floatformat:2 }}. Se for a mesma pessoa, não crie outra credencial:
+      <a href="{% url 'credenciamento:ficha' parecida.pessoa.pk %}">abra a credencial dela</a>.
+      Se for outra pessoa, marque a confirmação no fim da página e tire a foto de novo.</p>
+  </div>
+{% endif %}
+
+{% for erro in form.non_field_errors %}
+  <div class="pj-alerta pj-alerta--erro" role="alert">{{ erro }}</div>
+{% endfor %}
+
+<form method="post" enctype="multipart/form-data" class="pj-form" data-sem-duplo-envio novalidate>
+  {% csrf_token %}
+  {% for oculto in form.hidden_fields %}{{ oculto }}{% endfor %}
+
+  <section class="pj-cartao">
+    <h2 class="pj-cartao-titulo">Dados da pessoa</h2>
+    {% if not form.mutirao.is_hidden %}{% include "portal/_campo.html" with campo=form.mutirao %}{% endif %}
+    {% include "portal/_campo.html" with campo=form.nome %}
+    {% include "portal/_campo.html" with campo=form.nome_social %}
+    <div class="pj-campos-lado">
+      {% include "portal/_campo.html" with campo=form.data_nascimento %}
+      {% include "portal/_campo.html" with campo=form.documento %}
+    </div>
+    {% include "portal/_campo.html" with campo=form.prioridade %}
+  </section>
+
+  <section class="pj-cartao">
+    <h2 class="pj-cartao-titulo">Consentimento e foto</h2>
+    {% include "portal/_campo.html" with campo=form.consentimento %}
+    <div class="pj-campo{% if form.foto.errors %} pj-campo--erro{% endif %}" data-foto>
+      <span class="pj-rotulo">Foto do rosto</span>
+      <label class="pj-camera">
+        <input type="file" name="foto" accept="image/*" capture="environment" data-reduzir>
+        <img class="pj-camera-previa" alt="" hidden data-previa>
+        <span class="pj-camera-icone" aria-hidden="true">{% include "portal/_icone.html" with nome="camera" %}</span>
+        <span class="pj-camera-texto">
+          <strong data-rotulo-camera>Tirar foto do rosto</strong>
+          <small>De frente, com boa luz, sem boné nem óculos escuros.</small>
+        </span>
+      </label>
+      {{ form.foto.errors }}
+    </div>
+  </section>
+
+  <section class="pj-cartao">
+    <h2 class="pj-cartao-titulo">Triagem</h2>
+    {% include "portal/_campo.html" with campo=form.servicos_desejados %}
+  </section>
+
+  {% if parecida or form.aceitar_parecida.value %}
+    <section class="pj-cartao pj-cartao--aviso">
+      {% include "portal/_campo.html" with campo=form.aceitar_parecida %}
+    </section>
+  {% endif %}
+
+  <div class="pj-barra-acao">
+    <button type="submit" class="pj-botao-primario">Criar credencial</button>
+  </div>
+</form>
+{% endblock %}
+

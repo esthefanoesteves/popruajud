@@ -1,0 +1,49 @@
+{% load static %}<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0B1424">
+  <title>{% block titulo %}PopRuaJud{% endblock %} · PopRuaJud</title>
+  <link rel="icon" href="{% static 'portal/marca.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'portal/tema.css' %}">
+  <link rel="stylesheet" href="{% static 'portal/app.css' %}">
+  <script src="{% static 'admin/js/theme.js' %}"></script>
+  <script>document.documentElement.classList.add("js")</script>
+  <script src="{% static 'portal/app.js' %}" defer></script>
+  {% block cabeca %}{% endblock %}
+</head>
+<body class="pj-app {% block corpo_classe %}{% endblock %}">
+  <header class="pj-app-topo">
+    <div class="pj-app-largura pj-app-topo-linha">
+      <a class="pj-marca" href="{% url 'inicio' %}" aria-label="PopRuaJud: voltar às áreas de acesso">
+        {% include "portal/_marca.html" %}
+        <span class="pj-marca-texto">PopRuaJud<small>{% block contexto %}Controle de acesso{% endblock %}</small></span>
+      </a>
+      <nav class="pj-app-conta" aria-label="Conta">
+        {% if user.is_authenticated %}
+          <span class="pj-avatar" title="{% firstof user.get_full_name user.get_username %}" aria-hidden="true">{{ user.get_username|first|upper }}</span>
+          <form method="post" action="{% url 'admin:logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="pj-botao pj-botao--fantasma">Sair</button>
+          </form>
+        {% endif %}
+        {% include "portal/_tema.html" %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="pj-app-conteudo pj-app-largura {% block largura %}{% endblock %}">
+    {% if messages %}
+      <ul class="pj-mensagens" role="status">
+        {% for mensagem in messages %}
+          <li class="pj-mensagem pj-mensagem--{{ mensagem.tags|default:'info' }}">{{ mensagem }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    {% block conteudo %}{% endblock %}
+  </main>
+  {% block rodape_js %}{% endblock %}
+</body>
+</html>

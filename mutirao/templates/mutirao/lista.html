@@ -1,0 +1,44 @@
+{% extends "portal/base_app.html" %}
+
+{% block titulo %}Mutirões{% endblock %}
+{% block contexto %}Coordenação{% endblock %}
+{% block largura %}pj-app-largura--larga{% endblock %}
+
+{% block conteudo %}
+<div class="pj-pagina-topo pj-pagina-topo--acoes">
+  <div>
+    <p class="pj-sobretitulo">Coordenação</p>
+    <h1>Mutirões</h1>
+    <p class="pj-subtitulo">Acompanhe o painel durante o atendimento, gere o relatório final e encerre o mutirão no fim.</p>
+  </div>
+  {% if perms.mutirao.add_mutirao %}<a class="pj-botao-secundario" href="{% url 'admin:mutirao_mutirao_add' %}">Novo mutirão</a>{% endif %}
+</div>
+
+<div class="pj-areas">
+  {% for mutirao in mutiroes %}
+    <article class="pj-area">
+      <div class="pj-area-topo">
+        <span class="pj-area-icone">{% include "portal/_icone.html" with nome="coordenacao" %}</span>
+        {% if mutirao.aberto %}<span class="pj-area-perfil">Aberto</span>{% else %}<span class="pj-area-perfil">Encerrado em {{ mutirao.encerrado_em|date:"d/m/Y" }}</span>{% endif %}
+      </div>
+      <h3 class="pj-area-titulo">{{ mutirao.nome }}</h3>
+      <p class="pj-area-texto">{{ mutirao.local }} · {{ mutirao.data_inicio|date:"d/m" }} a {{ mutirao.data_fim|date:"d/m/Y" }} · {{ mutirao.total_pessoas }} pessoa{{ mutirao.total_pessoas|pluralize }} credenciada{{ mutirao.total_pessoas|pluralize }}</p>
+      <a class="pj-area-principal" href="{% if mutirao.aberto %}{% url 'mutirao:painel' mutirao.pk %}{% else %}{% url 'mutirao:relatorio' mutirao.pk %}{% endif %}">
+        <span>{% if mutirao.aberto %}Painel em tempo real{% else %}Relatório final{% endif %}</span>
+        {% include "portal/_icone.html" with nome="seta" %}
+      </a>
+      <ul class="pj-area-links">
+        {% if mutirao.aberto %}<li><a href="{% url 'mutirao:relatorio' mutirao.pk %}">Relatório</a></li>{% else %}<li><a href="{% url 'mutirao:painel' mutirao.pk %}">Painel</a></li>{% endif %}
+        <li><a href="{% url 'credenciamento:credenciais' %}?mutirao={{ mutirao.pk }}">Credenciais</a></li>
+        {% if perms.mutirao.change_mutirao %}<li><a href="{% url 'admin:mutirao_mutirao_change' mutirao.pk %}">Postos e cotas</a></li>{% endif %}
+        {% if mutirao.aberto and perms.mutirao.change_mutirao %}<li><a href="{% url 'mutirao:encerrar' mutirao.pk %}">Encerrar</a></li>{% endif %}
+      </ul>
+    </article>
+  {% empty %}
+    <div class="pj-cartao pj-vazio-cartao">
+      <h2>Nenhum mutirão cadastrado</h2>
+      <p>Cadastre o mutirão com as datas, os horários, as cotas e os postos.</p>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

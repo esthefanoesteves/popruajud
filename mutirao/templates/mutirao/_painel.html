@@ -1,0 +1,96 @@
+{% load l10n %}
+<p class="pj-atualizado">
+  Números {% if not dia %}de todos os dias{% elif dia == hoje %}de hoje{% else %}de {{ dia|date:"d/m" }}{% endif %} ·
+  atualizado às {{ atualizado|time:"H:i:s" }}{% if mutirao.aberto %} · atualiza sozinho a cada 15 segundos{% endif %}
+</p>
+
+<section class="pj-kpis" aria-label="Indicadores">
+  <article class="pj-kpi pj-kpi--heroi">
+    <h2 class="pj-kpi-rotulo">Pessoas credenciadas</h2>
+    <p class="pj-kpi-valor">{{ credenciadas }}</p>
+    {% if credenciadas_no_dia is not None %}<p class="pj-kpi-delta">+{{ credenciadas_no_dia }} {% if dia == hoje %}hoje{% else %}em {{ dia|date:"d/m" }}{% endif %}</p>{% endif %}
+  </article>
+  <article class="pj-kpi">
+    <h2 class="pj-kpi-rotulo">Passagens pelos postos</h2>
+    <p class="pj-kpi-valor">{{ acessos }}</p>
+  </article>
+  <article class="pj-kpi">
+    <h2 class="pj-kpi-rotulo">Atendimentos</h2>
+    <p class="pj-kpi-valor">{{ atendimentos }}</p>
+  </article>
+  <article class="pj-kpi">
+    <h2 class="pj-kpi-rotulo">Refeições entregues</h2>
+    <p class="pj-kpi-valor">{{ refeicoes }}</p>
+  </article>
+  <article class="pj-kpi">
+    <h2 class="pj-kpi-rotulo">Peças de roupa entregues</h2>
+    <p class="pj-kpi-valor">{{ pecas }}</p>
+  </article>
+  <article class="pj-kpi{% if pendentes %} pj-kpi--aviso{% endif %}">
+    <h2 class="pj-kpi-rotulo">Conferências pendentes</h2>
+    <p class="pj-kpi-valor">{{ pendentes }}</p>
+    {% if pendentes %}<p class="pj-status pj-status--aviso">{% include "portal/_icone.html" with nome="alerta" %} Aguardando o operador</p>{% endif %}
+  </article>
+</section>
+
+<section class="pj-cartao">
+  <h2 class="pj-cartao-titulo">Estoque</h2>
+  <ul class="pj-medidores">
+    {% for item in medidores %}
+      <li>
+        <div class="pj-medidor-linha">
+          <strong>{{ item.rotulo }}</strong>
+          <span>{{ item.usado }} entregue{{ item.usado|pluralize }} de {{ item.total }} {% if item.rotulo == "Roupas" %}doada{{ item.total|pluralize }}{% else %}recebida{{ item.total|pluralize }}{% endif %}</span>
+        </div>
+        <div class="pj-medidor pj-medidor--{{ item.estado }}" role="meter" aria-valuemin="0" aria-valuemax="{{ item.total }}" aria-valuenow="{{ item.usado }}" aria-label="{{ item.rotulo }}: {{ item.usado }} de {{ item.total }}">
+          <span style="width: {{ item.largura|unlocalize }}%"></span>
+        </div>
+        {% if item.estado == "acabou" %}
+          <p class="pj-status pj-status--critico">{% include "portal/_icone.html" with nome="alerta" %} {% if item.total %}Acabou{% else %}Nada registrado no estoque{% endif %}</p>
+        {% elif item.estado == "baixo" %}
+          <p class="pj-status pj-status--aviso">{% include "portal/_icone.html" with nome="alerta" %} Estoque baixo: sobra{{ item.sobra|pluralize:",m" }} {{ item.sobra }}</p>
+        {% else %}
+          <p class="pj-status">Sobra{{ item.sobra|pluralize:",m" }} {{ item.sobra }}</p>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+</section>
+
+<div class="pj-grade-2">
+  <section class="pj-cartao">
+    <h2 class="pj-cartao-titulo">Passagens por setor</h2>
+    {% include "mutirao/_barras.html" with itens=por_setor titulo="Passagens por setor" %}
+  </section>
+  <section class="pj-cartao">
+    <h2 class="pj-cartao-titulo">Atendimentos por instituição</h2>
+    {% include "mutirao/_barras.html" with itens=por_instituicao titulo="Atendimentos por instituição" %}
+  </section>
+</div>
+
+<div class="pj-grade-2">
+  <section class="pj-cartao">
+    <h2 class="pj-cartao-titulo">Prioridades entre os credenciados</h2>
+    {% include "mutirao/_barras.html" with itens=por_prioridade titulo="Prioridades entre os credenciados" %}
+  </section>
+  <section class="pj-cartao">
+    <h2 class="pj-cartao-titulo">Últimas passagens</h2>
+    {% if ultimos %}
+      <table class="pj-tabela">
+        <thead><tr><th scope="col">Hora</th><th scope="col">Credencial</th><th scope="col">Posto</th><th scope="col">Situação</th></tr></thead>
+        <tbody>
+          {% for item in ultimos %}
+            <tr>
+              <td class="pj-num">{{ item.registrado_em|time:"H:i" }}</td>
+              <td class="pj-num">{{ item.pessoa.credencial }}</td>
+              <td>{{ item.posto.nome }}</td>
+              <td>{% if item.liberado %}Liberado{% elif item.decisao_operador %}Não liberado{% else %}A conferir{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="pj-vazio">Nenhuma passagem registrada.</p>
+    {% endif %}
+  </section>
+</div>

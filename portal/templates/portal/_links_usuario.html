@@ -1,0 +1,9 @@
+<a href="{% url 'inicio' %}">Áreas de acesso</a>
+{% if user.has_usable_password and not na_troca_de_senha %}
+  <a href="{% url 'admin:password_change' %}">Alterar senha</a>
+{% endif %}
+<form id="logout-form" method="post" action="{% url 'admin:logout' %}">
+  {% csrf_token %}
+  <button type="submit">Sair</button>
+</form>
+{% include "admin/color_theme_toggle.html" %}

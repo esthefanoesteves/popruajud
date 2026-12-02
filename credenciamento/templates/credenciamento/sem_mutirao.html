@@ -1,0 +1,16 @@
+{% extends "portal/base_app.html" %}
+
+{% block titulo %}Nenhum mutirão aberto{% endblock %}
+
+{% block conteudo %}
+<div class="pj-cartao pj-vazio-cartao">
+  <span class="pj-area-icone">{% include "portal/_icone.html" with nome="coordenacao" %}</span>
+  <h1>Nenhum mutirão aberto</h1>
+  <p>A coordenação precisa cadastrar o mutirão e os postos antes do atendimento começar.</p>
+  {% if perms.mutirao.add_mutirao %}
+    <a class="pj-botao-primario" href="{% url 'admin:mutirao_mutirao_add' %}">Cadastrar mutirão</a>
+  {% else %}
+    <a class="pj-botao-secundario" href="{% url 'inicio' %}">Voltar às áreas de acesso</a>
+  {% endif %}
+</div>
+{% endblock %}

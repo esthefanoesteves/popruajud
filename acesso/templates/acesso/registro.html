@@ -1,0 +1,154 @@
+{% extends "portal/base_app.html" %}
+{% load static %}
+
+{% block titulo %}{{ pessoa.nome_exibicao }}{% endblock %}
+{% block contexto %}{{ posto.nome }}{% endblock %}
+
+{% block conteudo %}
+{% if conferir %}
+  <section class="pj-cartao pj-conferencia">
+    <p class="pj-sobretitulo">Conferência do operador</p>
+    <h1>Esta é a pessoa?</h1>
+    <p class="pj-subtitulo">
+      {% if registro.metodo == "FACE" %}
+        O rosto ficou parecido com o desta credencial, mas não o bastante para liberar sozinho
+        (similaridade {{ registro.similaridade|floatformat:2 }}). Compare com a foto e decida.
+      {% else %}
+        O número foi digitado: confira se a pessoa à sua frente é a desta credencial.
+      {% endif %}
+    </p>
+    <div class="pj-conferencia-pessoa">
+      {% if tem_foto %}
+        <img class="pj-foto-referencia" src="{% url 'posto:foto' posto.pk registro.pk %}" alt="Foto de referência de {{ pessoa.nome_exibicao }}">
+      {% else %}
+        <div class="pj-foto-referencia pj-foto-referencia--vazia">
+          {% include "portal/_icone.html" with nome="pessoa" %}
+          <span>Sem foto: confira pelo nome e pelo documento</span>
+        </div>
+      {% endif %}
+      <dl class="pj-dados">
+        <div><dt>Credencial</dt><dd class="pj-credencial-num">{{ pessoa.credencial }}</dd></div>
+        <div><dt>Nome</dt><dd>{{ pessoa.nome_exibicao }}</dd></div>
+        {% if pessoa.nome_social %}<div><dt>Nome de registro</dt><dd>{{ pessoa.nome }}</dd></div>{% endif %}
+        {% if pessoa.data_nascimento %}<div><dt>Nascimento</dt><dd>{{ pessoa.data_nascimento|date:"d/m/Y" }}</dd></div>{% endif %}
+        {% if pessoa.documento %}<div><dt>Documento</dt><dd>{{ pessoa.documento }}</dd></div>{% endif %}
+      </dl>
+    </div>
+    {% if perms.acesso.change_registroacesso %}
+      <form method="post" action="{% url 'posto:decidir' posto.pk registro.pk %}" class="pj-barra-acao pj-barra-acao--dupla" data-sem-duplo-envio>
+        {% csrf_token %}
+        <button type="submit" name="decisao" value="nao" class="pj-botao-secundario">Não é esta pessoa</button>
+        <button type="submit" name="decisao" value="liberar" class="pj-botao-primario">É ela: liberar</button>
+      </form>
+    {% else %}
+      <p class="pj-alerta pj-alerta--aviso">Seu perfil não pode decidir a conferência. Chame a coordenação do posto.</p>
+    {% endif %}
+  </section>
+
+{% elif registro.liberado %}
+  <section class="pj-cartao pj-pessoa">
+    {% if tem_foto %}
+      <img class="pj-pessoa-foto" src="{% url 'posto:foto' posto.pk registro.pk %}" alt="">
+    {% else %}
+      <span class="pj-pessoa-foto pj-pessoa-foto--vazia">{% include "portal/_icone.html" with nome="pessoa" %}</span>
+    {% endif %}
+    <div class="pj-pessoa-texto">
+      <p class="pj-sobretitulo">Credencial {{ pessoa.credencial }}</p>
+      <h1>{{ pessoa.nome_exibicao }}</h1>
+      <ul class="pj-selos">
+        <li class="pj-selo pj-selo--ok">
+          {% if registro.decisao_operador %}Liberado pelo operador{% elif registro.metodo == "FACE" %}Rosto reconhecido{% else %}QR conferido{% endif %}
+        </li>
+        {% if pessoa.prioridade %}<li class="pj-selo pj-selo--ouro">Prioridade: {{ pessoa.get_prioridade_display }}</li>{% endif %}
+      </ul>
+    </div>
+  </section>
+
+  {% if refeicoes %}
+    <section class="pj-cartao">
+      <h2 class="pj-cartao-titulo">Refeições de hoje</h2>
+      <ul class="pj-acoes-lista">
+        {% for refeicao in refeicoes %}
+          <li>
+            <div>
+              <strong>{{ refeicao.rotulo }}</strong>
+              <small>
+                {% if refeicao.horarios %}Entregue às {{ refeicao.horarios|join:", " }}.{% else %}Ainda não retirou.{% endif %}
+                {{ refeicao.estoque }} no estoque hoje.
+              </small>
+            </div>
+            {% if refeicao.pode %}
+              <form method="post" action="{% url 'posto:refeicao' posto.pk registro.pk %}" data-sem-duplo-envio>
+                {% csrf_token %}
+                <input type="hidden" name="tipo" value="{{ refeicao.tipo }}">
+                <button type="submit" class="pj-botao-primario pj-botao-compacto">Entregar</button>
+              </form>
+            {% else %}
+              <span class="pj-selo pj-selo--erro">Cota do dia usada</span>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+  {% if form_roupa %}
+    <section class="pj-cartao">
+      <h2 class="pj-cartao-titulo">Roupas</h2>
+      <p class="pj-cota"><strong>{{ saldo_cota }}</strong> de {{ cota }} peça{{ cota|pluralize }} disponíve{{ saldo_cota|pluralize:"l,is" }} para esta pessoa.</p>
+      {% if roupas %}
+        <ul class="pj-lista pj-lista--compacta">
+          {% for item in roupas %}<li><span class="pj-lista-hora">{{ item.registrado_em|date:"d/m H:i" }}</span><span class="pj-lista-nome">{{ item.quantidade }} × {{ item.tipo_peca }} {{ item.tamanho }}</span></li>{% endfor %}
+        </ul>
+      {% endif %}
+      {% if saldo_cota > 0 %}
+        <form method="post" action="{% url 'posto:roupa' posto.pk registro.pk %}" class="pj-form-compacto" data-sem-duplo-envio>
+          {% csrf_token %}
+          {% include "portal/_campo.html" with campo=form_roupa.peca %}
+          <div class="pj-campos-lado">
+            {% include "portal/_campo.html" with campo=form_roupa.tipo_peca %}
+            {% include "portal/_campo.html" with campo=form_roupa.tamanho %}
+          </div>
+          {% include "portal/_campo.html" with campo=form_roupa.quantidade %}
+          <button type="submit" class="pj-botao-primario">Entregar peça</button>
+        </form>
+      {% else %}
+        <p class="pj-alerta pj-alerta--aviso">A cota de roupas desta pessoa já foi usada neste mutirão.</p>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  {% if form_atendimento %}
+    <section class="pj-cartao">
+      <h2 class="pj-cartao-titulo">Atendimentos</h2>
+      {% if desejados %}
+        <p class="pj-ajuda">Na triagem, a pessoa pediu:</p>
+        <ul class="pj-selos">{% for servico in desejados %}<li class="pj-selo">{{ servico }}</li>{% endfor %}</ul>
+      {% endif %}
+      {% if atendimentos %}
+        <ul class="pj-lista pj-lista--compacta">
+          {% for item in atendimentos %}<li><span class="pj-lista-hora">{{ item.registrado_em|date:"d/m H:i" }}</span><span class="pj-lista-nome">{{ item.tipo_servico }} · {{ item.instituicao }}</span></li>{% endfor %}
+        </ul>
+      {% endif %}
+      <form method="post" action="{% url 'posto:atendimento' posto.pk registro.pk %}" class="pj-form-compacto" data-sem-duplo-envio>
+        {% csrf_token %}
+        {% include "portal/_campo.html" with campo=form_atendimento.instituicao %}
+        {% include "portal/_campo.html" with campo=form_atendimento.tipo_servico %}
+        <button type="submit" class="pj-botao-primario">Registrar atendimento</button>
+      </form>
+    </section>
+  {% endif %}
+
+{% else %}
+  <section class="pj-cartao pj-vazio-cartao">
+    <span class="pj-area-icone">{% include "portal/_icone.html" with nome="alerta" %}</span>
+    <h1>Não liberado</h1>
+    <p>O operador decidiu que a pessoa não é a da credencial {{ pessoa.credencial }}.</p>
+  </section>
+{% endif %}
+
+<div class="pj-barra-acao">
+  <a class="{% if conferir %}pj-botao-secundario{% else %}pj-botao-primario{% endif %}" href="{% url 'posto:posto' posto.pk %}">Próxima pessoa</a>
+</div>
+{% endblock %}
+

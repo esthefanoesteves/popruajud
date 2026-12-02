@@ -1,0 +1,88 @@
+{% extends "portal/base_app.html" %}
+{% load static %}
+
+{% block titulo %}{{ posto.nome }}{% endblock %}
+{% block contexto %}{{ posto.get_setor_display }}{% endblock %}
+
+{% block conteudo %}
+<div class="pj-pagina-topo">
+  <p class="pj-sobretitulo">{{ posto.get_setor_display }} · {{ posto.mutirao.nome }}</p>
+  <h1>{{ posto.nome }}</h1>
+  <p class="pj-subtitulo">Identifique a pessoa pelo rosto, pelo QR da credencial ou pelo número.</p>
+</div>
+
+{% if estoque %}
+  <ul class="pj-estoque" aria-label="Estoque">
+    {% for rotulo, quantidade in estoque %}
+      <li class="{% if quantidade <= 0 %}pj-estoque--zerado{% elif quantidade < 20 %}pj-estoque--baixo{% endif %}">
+        {% if quantidade < 20 %}{% include "portal/_icone.html" with nome="alerta" %}{% endif %}
+        <span>{{ rotulo }}</span><strong>{{ quantidade }}</strong>
+        {% if quantidade <= 0 %}<span>sem saldo</span>{% elif quantidade < 20 %}<span>baixo</span>{% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+{% endif %}
+
+<div class="pj-identificar">
+  <form method="post" action="{% url 'posto:identificar' posto.pk %}" enctype="multipart/form-data" data-sem-duplo-envio>
+    {% csrf_token %}
+    <input type="hidden" name="modo" value="rosto">
+    <label class="pj-camera pj-camera--grande">
+      <input type="file" name="foto" accept="image/*" capture="environment" data-reduzir data-enviar-ao-escolher>
+      <span class="pj-camera-icone" aria-hidden="true">{% include "portal/_icone.html" with nome="entrada" %}</span>
+      <span class="pj-camera-texto">
+        <strong data-rotulo-camera>Reconhecer pelo rosto</strong>
+        <small>Fotografe o rosto da pessoa de frente.</small>
+      </span>
+    </label>
+    <button type="submit" class="pj-botao-secundario pj-sem-js">Enviar foto do rosto</button>
+  </form>
+
+  <form method="post" action="{% url 'posto:identificar' posto.pk %}" enctype="multipart/form-data" data-sem-duplo-envio>
+    {% csrf_token %}
+    <input type="hidden" name="modo" value="qr">
+    <label class="pj-camera pj-camera--grande">
+      <input type="file" name="foto" accept="image/*" capture="environment" data-reduzir data-enviar-ao-escolher>
+      <span class="pj-camera-icone" aria-hidden="true">{% include "portal/_icone.html" with nome="qr" %}</span>
+      <span class="pj-camera-texto">
+        <strong data-rotulo-camera>Ler QR da credencial</strong>
+        <small>Fotografe o QR bem de perto, sem reflexo.</small>
+      </span>
+    </label>
+    <button type="submit" class="pj-botao-secundario pj-sem-js">Enviar foto do QR</button>
+  </form>
+
+  <form method="post" action="{% url 'posto:identificar' posto.pk %}" class="pj-cartao pj-numero" data-sem-duplo-envio>
+    {% csrf_token %}
+    <input type="hidden" name="modo" value="numero">
+    <label class="pj-rotulo" for="numero">Número da credencial</label>
+    <div class="pj-numero-linha">
+      <input id="numero" type="number" name="numero" min="1" inputmode="numeric" placeholder="Ex.: 42" required>
+      <button type="submit" class="pj-botao-secundario">Buscar</button>
+    </div>
+    <p class="pj-ajuda">Pelo número, você confere a pessoa antes de liberar.</p>
+  </form>
+</div>
+
+{% if recentes %}
+  <section class="pj-secao-app">
+    <h2 class="pj-secao-titulo-app">Últimos neste posto</h2>
+    <ul class="pj-lista">
+      {% for item in recentes %}
+        <li>
+          <a href="{% url 'posto:registro' posto.pk item.pk %}">
+            <span class="pj-lista-hora">{{ item.registrado_em|time:"H:i" }}</span>
+            <span class="pj-lista-nome">{{ item.pessoa.credencial }} · {{ item.pessoa.nome_exibicao }}</span>
+            {% if item.liberado %}<span class="pj-selo pj-selo--ok">Liberado</span>
+            {% elif item.decisao_operador %}<span class="pj-selo pj-selo--erro">Não liberado</span>
+            {% else %}<span class="pj-selo pj-selo--aviso">A conferir</span>{% endif %}
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endif %}
+
+<p class="pj-rodape-app"><a href="{% url 'posto:escolher' %}">Trocar de posto</a></p>
+{% endblock %}
+

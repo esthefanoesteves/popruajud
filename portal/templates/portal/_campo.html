@@ -1,0 +1,26 @@
+{% if campo.is_hidden %}{{ campo }}{% else %}
+<div class="pj-campo{% if campo.errors %} pj-campo--erro{% endif %}" id="campo-{{ campo.name }}">
+  {% if campo.widget_type == "radioselect" or campo.widget_type == "checkboxselectmultiple" %}
+    <fieldset>
+      <legend class="pj-rotulo">{{ campo.label }}{% if campo.field.required %} <span class="pj-obrigatorio">obrigatório</span>{% endif %}</legend>
+      {% if campo.help_text %}<p class="pj-ajuda">{{ campo.help_text }}</p>{% endif %}
+      <div class="pj-opcoes">
+        {% for opcao in campo %}
+          <label class="pj-opcao">{{ opcao.tag }}<span>{{ opcao.choice_label }}</span></label>
+        {% empty %}
+          <p class="pj-ajuda">Nenhuma opção cadastrada ainda.</p>
+        {% endfor %}
+      </div>
+      {{ campo.errors }}
+    </fieldset>
+  {% elif campo.widget_type == "checkbox" %}
+    <label class="pj-opcao pj-opcao--linha">{{ campo }}<span>{{ campo.label }}</span></label>
+    {{ campo.errors }}
+  {% else %}
+    <label class="pj-rotulo" for="{{ campo.id_for_label }}">{{ campo.label }}{% if campo.field.required %} <span class="pj-obrigatorio">obrigatório</span>{% endif %}</label>
+    {{ campo }}
+    {% if campo.help_text %}<p class="pj-ajuda">{{ campo.help_text }}</p>{% endif %}
+    {{ campo.errors }}
+  {% endif %}
+</div>
+{% endif %}

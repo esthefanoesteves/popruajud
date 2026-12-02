@@ -37,6 +37,9 @@ if not SECRET_KEY:
 
 ALLOWED_HOSTS = [h for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h]
 
+# Origens HTTPS aceitas no POST (ex.: URL encaminhada do Codespaces).
+CSRF_TRUSTED_ORIGINS = [o for o in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",") if o]
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -49,6 +52,8 @@ INSTALLED_APPS = [
     "acesso",
     "entregas",
     "auditoria",
+    "sincronizacao",
+    "portal",
 ]
 
 MIDDLEWARE = [
@@ -101,6 +106,10 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 
+# A equipe entra pela tela de login do painel; ao sair, volta para o portal.
+LOGIN_URL = "admin:login"
+LOGOUT_REDIRECT_URL = "inicio"
+
 # RNF-08: sessão expira em 15 minutos sem uso.
 SESSION_COOKIE_AGE = 15 * 60
 SESSION_SAVE_EVERY_REQUEST = True
@@ -110,6 +119,12 @@ if not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_SSL_REDIRECT = os.environ.get("DJANGO_SSL_REDIRECT", "1") == "1"
+
+# Atrás de um proxy HTTPS (ex.: o servidor do mutirão com Caddy na frente), o
+# Django recebe HTTP do proxy; o cabeçalho X-Forwarded-Proto diz que o celular
+# usou HTTPS. Ligue só quando o Django não puder ser acessado sem o proxy.
+if os.environ.get("DJANGO_PROXY_HTTPS", "0") == "1":
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 LANGUAGE_CODE = "pt-br"
 TIME_ZONE = "America/Sao_Paulo"
@@ -137,3 +152,15 @@ FACE_MODELO_DETECTOR = BASE_DIR / "modelos" / "face_detection_yunet_2023mar.onnx
 FACE_MODELO_RECONHECEDOR = BASE_DIR / "modelos" / "face_recognition_sface_2021dec.onnx"
 # RNF-09: limiar ajustável. 0.363 é o valor indicado pelo OpenCV para o SFace (cosseno).
 FACE_LIMIAR = float(os.environ.get("FACE_LIMIAR", "0.363"))
+
+# RNF-04: o servidor do mutirão funciona sem internet e envia os dados para a nuvem
+# com `manage.py sincronizar` quando a conexão volta. Fotos e modelos faciais não vão.
+# No servidor do mutirão: endereço de recebimento na nuvem e o token deste servidor.
+SINCRONIZACAO_DESTINO = os.environ.get("SINCRONIZACAO_DESTINO", "")
+SINCRONIZACAO_TOKEN = os.environ.get("SINCRONIZACAO_TOKEN", "")
+# Na nuvem: de quais servidores receber, no formato origem:token,origem:token.
+SINCRONIZACAO_ORIGENS = dict(
+    item.strip().split(":", 1)
+    for item in os.environ.get("SINCRONIZACAO_ORIGENS", "").split(",")
+    if ":" in item
+)

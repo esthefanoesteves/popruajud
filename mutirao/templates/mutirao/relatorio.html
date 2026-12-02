@@ -1,0 +1,169 @@
+{% extends "portal/base_app.html" %}
+{% load static %}
+
+{% block titulo %}Relatório · {{ mutirao.nome }}{% endblock %}
+{% block contexto %}Relatório final{% endblock %}
+{% block largura %}pj-app-largura--larga{% endblock %}
+
+{% block conteudo %}
+<div class="pj-pagina-topo pj-pagina-topo--acoes">
+  <div>
+    <p class="pj-sobretitulo">Relatório final do mutirão</p>
+    <h1>{{ mutirao.nome }}</h1>
+    <p class="pj-subtitulo">
+      {{ mutirao.local }} · {{ mutirao.data_inicio|date:"d/m/Y" }} a {{ mutirao.data_fim|date:"d/m/Y" }},
+      das {{ mutirao.hora_abertura|time:"H:i" }} às {{ mutirao.hora_encerramento|time:"H:i" }} ·
+      {% if mutirao.aberto %}em andamento{% else %}encerrado em {{ mutirao.encerrado_em|date:"d/m/Y H:i" }}{% endif %} ·
+      gerado em {{ gerado|date:"d/m/Y H:i" }}
+    </p>
+  </div>
+  <div class="pj-acoes-topo pj-nao-imprimir">
+    <a class="pj-botao-secundario" href="{% url 'mutirao:relatorio_csv' mutirao.pk %}">Baixar planilha (CSV)</a>
+    <button type="button" class="pj-botao-primario" data-imprimir>Imprimir ou salvar PDF</button>
+  </div>
+</div>
+
+<section class="pj-kpis" aria-label="Resumo">
+  <article class="pj-kpi pj-kpi--heroi"><h2 class="pj-kpi-rotulo">Pessoas credenciadas</h2><p class="pj-kpi-valor">{{ publico.credenciadas }}</p></article>
+  <article class="pj-kpi"><h2 class="pj-kpi-rotulo">Passagens pelos postos</h2><p class="pj-kpi-valor">{{ acesso.total }}</p></article>
+  <article class="pj-kpi"><h2 class="pj-kpi-rotulo">Atendimentos</h2><p class="pj-kpi-valor">{{ servicos.total }}</p></article>
+  <article class="pj-kpi"><h2 class="pj-kpi-rotulo">Refeições entregues</h2><p class="pj-kpi-valor">{{ refeicoes_entregues }}</p></article>
+  <article class="pj-kpi"><h2 class="pj-kpi-rotulo">Peças de roupa entregues</h2><p class="pj-kpi-valor">{{ vestuario.entregues }}</p></article>
+  <article class="pj-kpi"><h2 class="pj-kpi-rotulo">Pessoas da equipe</h2><p class="pj-kpi-valor">{{ equipe }}</p></article>
+</section>
+
+<section class="pj-cartao pj-relatorio-secao">
+  <h2 class="pj-cartao-titulo">1. Público atendido</h2>
+  <div class="pj-grade-2">
+    <table class="pj-tabela">
+      <tbody>
+        <tr><th scope="row">Pessoas credenciadas</th><td class="pj-num">{{ publico.credenciadas }}</td></tr>
+        <tr><th scope="row">Com nome social</th><td class="pj-num">{{ publico.com_nome_social }}</td></tr>
+        <tr><th scope="row">Com documento</th><td class="pj-num">{{ publico.com_documento }}</td></tr>
+        <tr><th scope="row">Aceitaram a foto</th><td class="pj-num">{{ publico.consentiram_foto }}</td></tr>
+        <tr><th scope="row">Recusaram a foto</th><td class="pj-num">{{ publico.recusaram_foto }}</td></tr>
+      </tbody>
+    </table>
+    <div>
+      <h3 class="pj-subtitulo-secao">Atendimento prioritário</h3>
+      {% include "mutirao/_barras.html" with itens=publico.por_prioridade titulo="Atendimento prioritário" %}
+    </div>
+  </div>
+  <h3 class="pj-subtitulo-secao">Credenciamento por dia</h3>
+  <table class="pj-tabela">
+    <thead><tr>{% for dia, total in publico.por_dia %}<th scope="col">{{ dia|date:"d/m" }}</th>{% endfor %}</tr></thead>
+    <tbody><tr>{% for dia, total in publico.por_dia %}<td class="pj-num">{{ total }}</td>{% endfor %}</tr></tbody>
+  </table>
+</section>
+
+<section class="pj-cartao pj-relatorio-secao">
+  <h2 class="pj-cartao-titulo">2. Acesso aos setores</h2>
+  <div class="pj-grade-2">
+    <table class="pj-tabela">
+      <thead><tr><th scope="col">Setor</th><th scope="col" class="pj-num">Passagens</th><th scope="col" class="pj-num">Pessoas</th></tr></thead>
+      <tbody>
+        {% for setor, passagens, pessoas in acesso.por_setor %}
+          <tr><th scope="row">{{ setor }}</th><td class="pj-num">{{ passagens }}</td><td class="pj-num">{{ pessoas }}</td></tr>
+        {% empty %}
+          <tr><td colspan="3" class="pj-vazio">Nenhuma passagem registrada.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div>
+      <h3 class="pj-subtitulo-secao">Como as pessoas foram identificadas</h3>
+      {% include "mutirao/_barras.html" with itens=acesso.por_metodo titulo="Identificação por método" %}
+      <p class="pj-ajuda">
+        Conferências do operador: {{ acesso.conferencias.total }} ({{ acesso.conferencias.liberadas }} liberadas,
+        {{ acesso.conferencias.nao_liberadas }} não liberadas{% if acesso.conferencias.pendentes %}, {{ acesso.conferencias.pendentes }} sem decisão{% endif %}).
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="pj-cartao pj-relatorio-secao">
+  <h2 class="pj-cartao-titulo">3. Serviços</h2>
+  <p class="pj-ajuda">{{ servicos.total }} atendimento{{ servicos.total|pluralize }} para {{ servicos.pessoas }} pessoa{{ servicos.pessoas|pluralize }}.</p>
+  <div class="pj-grade-2">
+    <table class="pj-tabela">
+      <thead><tr><th scope="col">Instituição</th><th scope="col">Serviço</th><th scope="col" class="pj-num">Atendimentos</th><th scope="col" class="pj-num">Pessoas</th></tr></thead>
+      <tbody>
+        {% for item in servicos.tabela %}
+          <tr><td>{{ item.instituicao__nome }}</td><td>{{ item.tipo_servico__nome }}</td><td class="pj-num">{{ item.n }}</td><td class="pj-num">{{ item.pessoas }}</td></tr>
+        {% empty %}
+          <tr><td colspan="4" class="pj-vazio">Nenhum atendimento registrado.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <table class="pj-tabela">
+      <thead><tr><th scope="col">Procurado na triagem</th><th scope="col" class="pj-num">Pessoas</th></tr></thead>
+      <tbody>
+        {% for item in servicos.triagem %}
+          <tr><td>{{ item.servicos_desejados__nome }}</td><td class="pj-num">{{ item.n }}</td></tr>
+        {% empty %}
+          <tr><td colspan="2" class="pj-vazio">Nenhum serviço marcado na triagem.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="pj-cartao pj-relatorio-secao">
+  <h2 class="pj-cartao-titulo">4. Alimentação</h2>
+  <p class="pj-ajuda">{{ refeicoes_entregues }} refeições entregues de {{ refeicoes_recebidas }} recebidas.</p>
+  <table class="pj-tabela">
+    <thead>
+      <tr><th scope="col">Dia</th><th scope="col" class="pj-num">Café recebido</th><th scope="col" class="pj-num">Café entregue</th><th scope="col" class="pj-num">Almoço recebido</th><th scope="col" class="pj-num">Almoço entregue</th></tr>
+    </thead>
+    <tbody>
+      {% for linha in alimentacao %}
+        <tr><th scope="row">{{ linha.dia|date:"d/m" }}</th><td class="pj-num">{{ linha.CAFE.recebido }}</td><td class="pj-num">{{ linha.CAFE.entregue }}</td><td class="pj-num">{{ linha.ALMOCO.recebido }}</td><td class="pj-num">{{ linha.ALMOCO.entregue }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if fornecedores %}
+    <h3 class="pj-subtitulo-secao">Por fornecedor</h3>
+    <table class="pj-tabela">
+      <thead><tr><th scope="col">Fornecedor</th><th scope="col">Refeição</th><th scope="col" class="pj-num">Recebidas</th></tr></thead>
+      <tbody>{% for item in fornecedores %}<tr><td>{{ item.fornecedor }}</td><td>{{ item.tipo }}</td><td class="pj-num">{{ item.t }}</td></tr>{% endfor %}</tbody>
+    </table>
+  {% endif %}
+</section>
+
+<section class="pj-cartao pj-relatorio-secao">
+  <h2 class="pj-cartao-titulo">5. Roupas</h2>
+  <p class="pj-ajuda">{{ vestuario.entregues }} peças entregues a {{ vestuario.pessoas }} pessoa{{ vestuario.pessoas|pluralize }}, de {{ vestuario.doadas }} doadas.</p>
+  <div class="pj-grade-2">
+    <table class="pj-tabela">
+      <thead><tr><th scope="col">Peça</th><th scope="col">Tamanho</th><th scope="col" class="pj-num">Doadas</th><th scope="col" class="pj-num">Entregues</th><th scope="col" class="pj-num">Sobra</th></tr></thead>
+      <tbody>
+        {% for item in vestuario.pecas %}
+          <tr><td>{{ item.tipo }}</td><td>{{ item.tamanho }}</td><td class="pj-num">{{ item.doadas }}</td><td class="pj-num">{{ item.entregues }}</td><td class="pj-num">{{ item.saldo }}</td></tr>
+        {% empty %}
+          <tr><td colspan="5" class="pj-vazio">Nenhuma peça registrada.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <table class="pj-tabela">
+      <thead><tr><th scope="col">Doador</th><th scope="col" class="pj-num">Peças</th></tr></thead>
+      <tbody>
+        {% for item in vestuario.doadores %}
+          <tr><td>{{ item.doador }}</td><td class="pj-num">{{ item.t }}</td></tr>
+        {% empty %}
+          <tr><td colspan="2" class="pj-vazio">Nenhuma doação registrada.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="pj-cartao pj-relatorio-secao">
+  <h2 class="pj-cartao-titulo">6. Proteção dos dados</h2>
+  {% if mutirao.aberto %}
+    <p>O mutirão está em andamento: {{ publico.dados_faciais_guardados }} pessoa{{ publico.dados_faciais_guardados|pluralize }} com foto e modelo facial guardados, cifrados em AES-256. Eles são apagados quando a coordenação encerrar o mutirão.</p>
+    {% if perms.mutirao.change_mutirao %}<p class="pj-nao-imprimir"><a href="{% url 'mutirao:encerrar' mutirao.pk %}">Encerrar o mutirão e apagar os dados faciais</a></p>{% endif %}
+  {% else %}
+    <p>Mutirão encerrado em {{ mutirao.encerrado_em|date:"d/m/Y H:i" }}. As fotos e os modelos faciais foram apagados no encerramento; restam {{ publico.dados_faciais_guardados }}. Todas as ações da equipe ficam na trilha de auditoria, que não pode ser alterada.</p>
+  {% endif %}
+</section>
+{% endblock %}
+

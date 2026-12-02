@@ -37,6 +37,8 @@ class TipoServico(models.Model):
 class Metodo(models.TextChoices):
     FACE = "FACE", "Face"
     QR = "QR", "Credencial QR"
+    # Número digitado pelo operador: sempre passa pela conferência (RF-14).
+    NUMERO = "NUM", "Número da credencial"
 
 
 class Resultado(models.TextChoices):

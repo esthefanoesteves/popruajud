@@ -1,0 +1,54 @@
+{% extends "portal/base_app.html" %}
+{% load static %}
+
+{% block titulo %}{% if lote %}Credenciais para imprimir{% else %}Credencial {{ pessoas.0.credencial }}{% endif %}{% endblock %}
+{% block contexto %}Credenciamento{% endblock %}
+{% block largura %}pj-app-largura--larga{% endblock %}
+
+{% block conteudo %}
+<div class="pj-nao-imprimir">
+  <div class="pj-pagina-topo pj-pagina-topo--acoes">
+    <div>
+      <p class="pj-sobretitulo">{{ mutirao.nome }}</p>
+      <h1>{% if lote %}Credenciais para imprimir{% else %}Credencial {{ pessoas.0.credencial }}{% endif %}</h1>
+      <p class="pj-subtitulo">Imprima em A4 e recorte na linha pontilhada. O QR leva só um código, nunca dados pessoais.</p>
+    </div>
+    <button type="button" class="pj-botao-primario" data-imprimir>Imprimir</button>
+  </div>
+
+  {% if lote %}
+    <form method="get" class="pj-cartao pj-filtros">
+      <div class="pj-campo">
+        <label class="pj-rotulo" for="filtro-mutirao">Mutirão</label>
+        <select id="filtro-mutirao" name="mutirao">
+          {% for m in lote.mutiroes %}<option value="{{ m.pk }}"{% if m.pk == mutirao.pk %} selected{% endif %}>{{ m.nome }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="pj-campo">
+        <label class="pj-rotulo" for="filtro-de">Da credencial</label>
+        <input id="filtro-de" type="number" name="de" min="1" inputmode="numeric" value="{{ lote.de|default_if_none:'' }}">
+      </div>
+      <div class="pj-campo">
+        <label class="pj-rotulo" for="filtro-ate">Até a credencial</label>
+        <input id="filtro-ate" type="number" name="ate" min="1" inputmode="numeric" value="{{ lote.ate|default_if_none:'' }}">
+      </div>
+      <button type="submit" class="pj-botao-secundario">Filtrar</button>
+    </form>
+    <p class="pj-ajuda">
+      {{ lote.total }} credencia{{ lote.total|pluralize:"l,is" }} na faixa.
+      {% if lote.total > lote.limite %}Mostrando as {{ lote.limite }} primeiras: use os números para imprimir o resto.{% endif %}
+    </p>
+  {% else %}
+    <p><a href="{% url 'credenciamento:ficha' pessoas.0.pk %}">← Voltar para a ficha</a></p>
+  {% endif %}
+</div>
+
+<div class="pj-folha">
+  {% for pessoa in pessoas %}
+    {% include "credenciamento/_credencial.html" %}
+  {% empty %}
+    <p class="pj-vazio">Nenhuma credencial nesta faixa.</p>
+  {% endfor %}
+</div>
+{% endblock %}
+

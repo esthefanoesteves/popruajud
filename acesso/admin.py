@@ -6,13 +6,25 @@ admin.site.register(Instituicao)
 admin.site.register(TipoServico)
 
 
+class RegistradoNoPosto(admin.ModelAdmin):
+    """Passagens e atendimentos entram pelas telas do posto, com auditoria (RF-17)."""
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(RegistroAcesso)
-class RegistroAcessoAdmin(admin.ModelAdmin):
+class RegistroAcessoAdmin(RegistradoNoPosto):
     list_display = ["registrado_em", "pessoa", "posto", "metodo", "resultado", "decisao_operador"]
     list_filter = ["posto__mutirao", "posto", "metodo", "resultado"]
+    list_select_related = ["pessoa", "posto"]
 
 
 @admin.register(Atendimento)
-class AtendimentoAdmin(admin.ModelAdmin):
+class AtendimentoAdmin(RegistradoNoPosto):
     list_display = ["registrado_em", "pessoa", "instituicao", "tipo_servico", "posto"]
     list_filter = ["posto__mutirao", "instituicao", "tipo_servico"]
+    list_select_related = ["pessoa", "posto", "instituicao", "tipo_servico"]

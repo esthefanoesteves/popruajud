@@ -67,6 +67,10 @@ class Pessoa(models.Model):
     def credencial(self) -> str:
         return f"{self.numero_credencial:04d}"
 
+    @property
+    def tem_dados_faciais(self) -> bool:
+        return DadosFaciais.objects.filter(pessoa_id=self.pk).exists()
+
     def save(self, *args, **kwargs):
         if self.numero_credencial is None:
             with transaction.atomic():

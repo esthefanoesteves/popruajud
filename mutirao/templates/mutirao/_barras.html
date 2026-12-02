@@ -1,0 +1,17 @@
+{% load l10n %}<table class="pj-barras">
+  <caption class="pj-oculto">{{ titulo }}</caption>
+  <thead class="pj-oculto"><tr><th scope="col">Item</th><th scope="col">Proporção</th><th scope="col">Quantidade</th></tr></thead>
+  <tbody>
+    {% for item in itens %}
+      <tr>
+        <th scope="row">{{ item.rotulo }}</th>
+        <td class="pj-barra-trilho" tabindex="0" data-dica="{{ item.valor }} · {{ item.parte }}% do total" aria-label="{{ item.rotulo }}: {{ item.valor }}, {{ item.parte }}% do total">
+          <span class="pj-barra" style="width: {{ item.largura|unlocalize }}%"></span>
+        </td>
+        <td class="pj-barra-valor">{{ item.valor }}</td>
+      </tr>
+    {% empty %}
+      <tr><td class="pj-vazio" colspan="3">Nada registrado ainda.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>

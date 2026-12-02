@@ -1,0 +1,58 @@
+{% extends "admin/login.html" %}
+
+{% block header %}{% endblock %}
+
+{% block content %}
+<div id="content-main" class="pj-login">
+  <aside class="pj-login-marca">
+    <a class="pj-marca" href="{% url 'inicio' %}">
+      {% include "portal/_marca.html" %}
+      <span class="pj-marca-texto">PopRuaJud<small>Controle de acesso</small></span>
+    </a>
+    <p class="pj-sobretitulo">Mutirão Pop Rua Jud</p>
+    <h1>Acesso da equipe do mutirão</h1>
+    <p class="pj-login-texto">Credenciamento, entrada nos setores e entregas de alimentos e roupas em um só lugar.</p>
+    <ul class="pj-login-pontos">
+      <li>{% include "portal/_icone.html" with nome="ok" %} Reconhecimento facial só com consentimento</li>
+      <li>{% include "portal/_icone.html" with nome="ok" %} Cotas de alimentos e roupas sem repetição</li>
+      <li>{% include "portal/_icone.html" with nome="ok" %} Trilha de auditoria de todas as ações</li>
+    </ul>
+  </aside>
+
+  <section class="pj-login-form">
+    <div class="pj-login-tema">{% include "admin/color_theme_toggle.html" %}</div>
+    <h2>Entrar</h2>
+    <p class="pj-login-ajuda">Use o usuário e a senha que a coordenação do mutirão cadastrou para você.</p>
+
+    {% if form.errors and not form.non_field_errors %}
+      <p class="errornote">Confira os campos destacados abaixo.</p>
+    {% endif %}
+    {% for error in form.non_field_errors %}
+      <p class="errornote">{{ error }}</p>
+    {% endfor %}
+    {% if user.is_authenticated %}
+      <p class="errornote">Você entrou como {{ username }}, mas este usuário não pode abrir esta página. Quer entrar com outro usuário?</p>
+    {% endif %}
+
+    <form action="{{ app_path }}" method="post" id="login-form">{% csrf_token %}
+      <div class="form-row">
+        {{ form.username.errors }}
+        {{ form.username.label_tag }} {{ form.username }}
+      </div>
+      <div class="form-row">
+        {{ form.password.errors }}
+        {{ form.password.label_tag }} {{ form.password }}
+        <input type="hidden" name="next" value="{{ next }}">
+      </div>
+      <div class="submit-row">
+        <input type="submit" value="Entrar">
+      </div>
+    </form>
+
+    <div class="pj-login-rodape">
+      <a href="{% url 'inicio' %}">← Áreas de acesso</a>
+      <span>Esqueceu a senha? Fale com a coordenação.</span>
+    </div>
+  </section>
+</div>
+{% endblock %}

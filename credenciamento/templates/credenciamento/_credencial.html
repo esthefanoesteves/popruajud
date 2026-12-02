@@ -1,0 +1,16 @@
+<article class="pj-credencial">
+  <header class="pj-credencial-topo">
+    <span class="pj-credencial-marca">{% include "portal/_marca.html" %}<span>PopRuaJud</span></span>
+    <span class="pj-credencial-evento">{{ mutirao.nome }}</span>
+  </header>
+  <div class="pj-credencial-corpo">
+    <div class="pj-credencial-dados">
+      <span class="pj-credencial-rotulo">Credencial</span>
+      <strong class="pj-credencial-numero">{{ pessoa.credencial }}</strong>
+      <span class="pj-credencial-nome">{{ pessoa.nome_exibicao }}</span>
+      {% if pessoa.prioridade %}<span class="pj-credencial-prioridade">{{ pessoa.get_prioridade_display }}</span>{% endif %}
+    </div>
+    <div class="pj-credencial-qr">{{ pessoa.qr_svg }}</div>
+  </div>
+  <footer class="pj-credencial-rodape">{{ mutirao.local }} · {{ mutirao.data_inicio|date:"d/m" }} a {{ mutirao.data_fim|date:"d/m/Y" }}</footer>
+</article>

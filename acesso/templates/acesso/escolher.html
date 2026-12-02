@@ -1,0 +1,37 @@
+{% extends "portal/base_app.html" %}
+
+{% block titulo %}Abrir posto{% endblock %}
+{% block contexto %}Postos de atendimento{% endblock %}
+
+{% block conteudo %}
+<div class="pj-pagina-topo">
+  <p class="pj-sobretitulo">{% if setor %}{{ setor }}{% else %}Postos de atendimento{% endif %}</p>
+  <h1>Em qual posto você está?</h1>
+  <p class="pj-subtitulo">Abra o posto uma vez e deixe a tela aberta: ela volta para cá depois de cada pessoa.</p>
+</div>
+
+{% regroup postos by mutirao as por_mutirao %}
+{% for grupo in por_mutirao %}
+  <section class="pj-secao-app">
+    {% if por_mutirao|length > 1 %}<h2 class="pj-secao-titulo-app">{{ grupo.grouper.nome }}</h2>{% endif %}
+    <ul class="pj-lista-postos">
+      {% for posto in grupo.list %}
+        <li>
+          <a class="pj-item-posto" href="{% url 'posto:posto' posto.pk %}">
+            <span class="pj-area-icone">{% include "acesso/_icone_setor.html" with setor=posto.setor %}</span>
+            <span class="pj-item-texto"><strong>{{ posto.nome }}</strong><small>{{ posto.get_setor_display }}</small></span>
+            <span class="pj-item-seta">{% include "portal/_icone.html" with nome="seta" %}</span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+{% empty %}
+  <div class="pj-cartao pj-vazio-cartao">
+    <span class="pj-area-icone">{% include "portal/_icone.html" with nome="coordenacao" %}</span>
+    <h2>Nenhum posto ativo</h2>
+    <p>A coordenação precisa cadastrar os postos de um mutirão aberto.</p>
+    {% if perms.mutirao.add_posto %}<a class="pj-botao-primario" href="{% url 'admin:mutirao_posto_add' %}">Cadastrar posto</a>{% endif %}
+  </div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "portal/base_app.html" %}
+
+{% block titulo %}Encerrar {{ mutirao.nome }}{% endblock %}
+{% block contexto %}Coordenação{% endblock %}
+
+{% block conteudo %}
+<div class="pj-pagina-topo">
+  <p class="pj-sobretitulo">Encerrar mutirão</p>
+  <h1>{{ mutirao.nome }}</h1>
+  <p class="pj-subtitulo">{{ mutirao.local }} · {{ mutirao.data_inicio|date:"d/m" }} a {{ mutirao.data_fim|date:"d/m/Y" }}</p>
+</div>
+
+<section class="pj-cartao pj-cartao--perigo">
+  <h2 class="pj-cartao-titulo">O que acontece ao encerrar</h2>
+  <ol class="pj-passos">
+    <li>O credenciamento e os postos deste mutirão param de funcionar.</li>
+    <li>As fotos e os modelos faciais de <strong>{{ dados_faciais }} pessoa{{ dados_faciais|pluralize }}</strong> são apagados de vez. Não há como recuperar.</li>
+    <li>Os números das {{ pessoas }} pessoa{{ pessoas|pluralize }} credenciada{{ pessoas|pluralize }}, das entregas e dos atendimentos continuam, para o relatório final e a auditoria.</li>
+  </ol>
+  <form method="post" class="pj-form-compacto" data-sem-duplo-envio>
+    {% csrf_token %}
+    <label class="pj-opcao pj-opcao--linha"><input type="checkbox" name="confirmo" value="sim" required><span>Entendi: encerrar o mutirão e apagar os dados faciais.</span></label>
+    <div class="pj-barra-acao pj-barra-acao--dupla">
+      <a class="pj-botao-secundario" href="{% url 'mutirao:lista' %}">Cancelar</a>
+      <button type="submit" class="pj-botao-perigo">Encerrar e apagar dados faciais</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

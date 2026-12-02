@@ -1,0 +1,48 @@
+{% extends "portal/base_app.html" %}
+
+{% block titulo %}Credencial {{ pessoa.credencial }}{% endblock %}
+{% block contexto %}Credenciamento{% endblock %}
+
+{% block conteudo %}
+<div class="pj-pagina-topo">
+  <p class="pj-sobretitulo">Credencial {{ pessoa.credencial }}</p>
+  <h1>{{ pessoa.nome_exibicao }}</h1>
+  <p class="pj-subtitulo">{{ pessoa.mutirao.nome }} · credenciada em {{ pessoa.credenciado_em|date:"d/m/Y H:i" }}</p>
+</div>
+
+<div class="pj-ficha">
+  <section class="pj-cartao">
+    <h2 class="pj-cartao-titulo">Situação</h2>
+    <ul class="pj-selos">
+      {% if pessoa.prioridade %}<li class="pj-selo pj-selo--ouro">{{ pessoa.get_prioridade_display }}</li>{% endif %}
+      {% if pessoa.tem_dados_faciais %}
+        <li class="pj-selo pj-selo--ok">Reconhecimento facial ativo</li>
+      {% elif pessoa.consentiu_foto is False %}
+        <li class="pj-selo">Sem foto: entra pelo QR da credencial</li>
+      {% else %}
+        <li class="pj-selo">Sem foto</li>
+      {% endif %}
+      {% if pessoa.nome_social %}<li class="pj-selo">Usa nome social</li>{% endif %}
+    </ul>
+    <dl class="pj-dados">
+      <div><dt>Nome</dt><dd>{{ pessoa.nome }}</dd></div>
+      {% if pessoa.nome_social %}<div><dt>Nome social</dt><dd>{{ pessoa.nome_social }}</dd></div>{% endif %}
+      <div><dt>Nascimento</dt><dd>{{ pessoa.data_nascimento|date:"d/m/Y"|default:"Não informado" }}</dd></div>
+      <div><dt>Documento</dt><dd>{{ pessoa.documento|default:"Não informado" }}</dd></div>
+      <div><dt>Serviços procurados</dt><dd>{% for servico in pessoa.servicos_desejados.all %}{{ servico }}{% if not forloop.last %}, {% endif %}{% empty %}Nenhum{% endfor %}</dd></div>
+    </dl>
+  </section>
+
+  <section class="pj-cartao pj-ficha-credencial">
+    <h2 class="pj-cartao-titulo">Credencial</h2>
+    {% include "credenciamento/_credencial.html" with pessoa=pessoa mutirao=pessoa.mutirao %}
+  </section>
+</div>
+
+<div class="pj-barra-acao pj-barra-acao--dupla">
+  <a class="pj-botao-secundario" href="{% url 'credenciamento:credencial' pessoa.pk %}">Imprimir credencial</a>
+  {% if perms.credenciamento.add_pessoa and pessoa.mutirao.aberto %}
+    <a class="pj-botao-primario" href="{% url 'credenciamento:novo' %}">Credenciar outra pessoa</a>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "admin/index.html" %}
+{% load portal %}
+
+{% block content_title %}
+<div class="pj-boas-vindas">
+  <p class="pj-sobretitulo">Painel do mutirão</p>
+  <h1>Olá, {% firstof user.get_short_name user.get_username %}</h1>
+  <p class="pj-subtitulo">Escolha uma área para começar ou abra um cadastro abaixo.</p>
+</div>
+{% endblock %}
+
+{% block content %}
+<div id="content-main">
+  {% areas_de_acesso as areas %}
+  {% if areas %}
+    <section class="pj-secao" aria-labelledby="titulo-areas">
+      <h2 class="pj-secao-titulo" id="titulo-areas">Suas áreas</h2>
+      {% include "portal/_areas.html" %}
+    </section>
+  {% endif %}
+  <section class="pj-secao" aria-labelledby="titulo-cadastros">
+    <h2 class="pj-secao-titulo" id="titulo-cadastros">Todos os cadastros</h2>
+    <div class="pj-apps">
+      {% include "admin/app_list.html" with app_list=app_list show_changelinks=True %}
+    </div>
+  </section>
+</div>
+{% endblock %}

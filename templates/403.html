@@ -1,0 +1,12 @@
+{% extends "portal/base_app.html" %}
+
+{% block titulo %}Sem permissão{% endblock %}
+
+{% block conteudo %}
+<div class="pj-cartao pj-vazio-cartao">
+  <span class="pj-area-icone">{% include "portal/_icone.html" with nome="cadeado" %}</span>
+  <h1>Esta tela não é do seu perfil</h1>
+  <p>Seu usuário não tem permissão para abrir esta página. Se precisar dela no mutirão, peça à coordenação para incluir você no perfil certo.</p>
+  <a class="pj-botao-primario" href="{% url 'inicio' %}">Ver as minhas áreas</a>
+</div>
+{% endblock %}
