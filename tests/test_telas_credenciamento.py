@@ -393,3 +393,22 @@ def test_segunda_via_pelo_painel(client, coordenador, credenciador, postos):
     assert client.get(url).status_code == 403  # o credenciador não consulta credenciados
     client.force_login(coordenador)
     assert client.get(url).status_code == 200
+
+
+def test_segunda_via_e_correcao_pelo_painel_vao_para_a_auditoria(client, coordenador, credenciador, postos):
+    """RF-06 e RF-17: a tela da pessoa no painel leva à segunda via; a correção fica na auditoria."""
+    pessoa = credenciar(
+        posto=postos[Setor.CREDENCIAMENTO], operador=credenciador, codigo_envio="painel",
+        consentiu=False, nome="Nome Errado",
+    )
+    client.force_login(coordenador)
+    url = f"/admin/credenciamento/pessoa/{pessoa.pk}/change/"
+    pagina = client.get(url).content.decode()
+    assert f"/credenciamento/credencial/{pessoa.token_qr}/" in pagina
+    resposta = client.post(url, {
+        "mutirao": pessoa.mutirao_id, "nome": "Nome Certo", "nome_social": "", "data_nascimento": "",
+        "documento": "", "prioridade": "", "consentiu_foto": "false", "consentimento_em_0": "", "consentimento_em_1": "",
+    })
+    assert resposta.status_code == 302, resposta.content.decode()[:800]
+    registro = RegistroAuditoria.objects.get(acao="alteracao_pessoa")
+    assert registro.detalhes["mudancas"]["nome"] == {"antes": "Nome Errado", "depois": "Nome Certo"}

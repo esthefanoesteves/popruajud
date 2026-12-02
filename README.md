@@ -61,7 +61,7 @@ flowchart LR
 | `painel/` | Gestão | Painel em tempo real, relatório do CNJ, retratos para a nuvem | RF-15, RF-16, RD-07, RNF-04 |
 | `auditoria/` | Auditoria | Trilha somente de inclusão | RF-17, RNF-12 |
 | `config/` | Configuração | Settings (bcrypt, sessão de 15 min, HTTPS), endereços locais e da nuvem | RNF-08 |
-| `tests/` | Testes | 124 testes automáticos (pytest) | 3.i |
+| `tests/` e `e2e/` | Testes | 125 testes automáticos (pytest) e o teste de ponta a ponta no navegador (`e2e/LEIA-ME.md`) | 3.i |
 
 As regras de negócio ficam nos módulos `regras.py` de cada app; as telas (`views.py`) só validam a entrada e chamam as regras. Toda gravação registra na auditoria.
 
