@@ -338,7 +338,7 @@ def test_nuvem_ignora_retrato_mais_velho_e_recusa_incompleto(nuvem, mutirao_hoje
 
 def test_dados_de_demonstracao(db, capsys):
     call_command("dados_demo", "--senha", "senha-demo-123", "--movimento", "15")
-    call_command("dados_demo", "--senha", "senha-demo-123")  # rodar de novo aproveita o que existe
+    call_command("dados_demo", "--senha", "outra-senha-456")  # rodar de novo aproveita o que existe
     from mutirao.models import Mutirao
     from mutirao.postos import postos_disponiveis
 
@@ -347,7 +347,7 @@ def test_dados_de_demonstracao(db, capsys):
     assert mutirao.pessoas.count() == 15
     assert OfertaServico.objects.filter(mutirao=mutirao).count() >= 16
     usuarios = get_user_model().objects
-    assert usuarios.get(username="coordenacao").check_password("senha-demo-123")
+    assert usuarios.get(username="coordenacao").check_password("senha-demo-123")  # quem já existe mantém a senha
     assert len(postos_disponiveis(usuarios.get(username="credenciador"))) == 2
     assert len(postos_disponiveis(usuarios.get(username="operador"))) == 4
     relatorio = relatorio_final(mutirao)
