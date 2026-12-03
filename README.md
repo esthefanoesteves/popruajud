@@ -11,6 +11,36 @@ Trabalho de Laboratório de Engenharia de Software (IES301), FATEC-SP, 2026.2. A
 - OpenCV para o rosto: YuNet detecta, SFace gera o modelo facial. Modelos abertos, sem custo de licença.
 - Docker Compose para subir banco e aplicação juntos
 
+## Como rodar no Windows
+
+Pré-requisitos: Python 3.12+ (o instalador do [python.org](https://www.python.org/downloads/) já traz o comando `py`) e Git. No PowerShell:
+
+```powershell
+git clone https://github.com/esthefanoesteves/popruajud.git
+cd popruajud
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+copy .env.example .env
+python scripts\baixar_modelos.py
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+```
+
+Abra http://localhost:8000 para ver as áreas de acesso e clique em **Entrar** com o usuário criado; o painel administrativo fica em http://localhost:8000/admin. Para ter dados nas telas, crie o [mutirão de teste](#mutirão-de-teste).
+
+Da segunda vez em diante, abra o PowerShell na pasta do projeto e rode só:
+
+```powershell
+.venv\Scripts\Activate.ps1
+python manage.py runserver
+```
+
+- Sem a venv ativa, `python` é o Python do Windows, que não tem Django. Ative a venv ou chame `.venv\Scripts\python.exe manage.py ...`.
+- Se o PowerShell disser que a execução de scripts foi desabilitada, rode uma vez `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` e ative a venv de novo.
+- Com o Docker Desktop, os comandos de [Com Docker](#com-docker) valem no PowerShell. Só troque o `echo ... >> .env` por `Add-Content .env "DATABASE_URL=postgres://popruajud:popruajud@localhost:5432/popruajud"`, porque no Windows PowerShell o `>>` grava o `.env` em UTF-16 e o Django não lê a linha.
+
 ## Como rodar no Linux
 
 Pré-requisitos: Python 3.12+ com `venv` (no Ubuntu/Debian: `sudo apt install python3-venv`) e Git.
@@ -85,7 +115,7 @@ O Docker também está disponível no Codespaces: `docker compose up --build` fu
 
 ## Testes
 
-Com o ambiente virtual ativo (`source .venv/bin/activate`):
+Com o ambiente virtual ativo (`.venv\Scripts\Activate.ps1` no Windows, `source .venv/bin/activate` no Linux):
 
 ```bash
 pytest
@@ -95,6 +125,12 @@ O teste com os modelos faciais reais roda quando os `.onnx` estão em `modelos/`
 
 ```bash
 FACE_IMAGEM_TESTE=/caminho/foto.jpg pytest tests/test_face.py
+```
+
+No PowerShell:
+
+```powershell
+$env:FACE_IMAGEM_TESTE = "C:\caminho\foto.jpg"; pytest tests\test_face.py
 ```
 
 ## Mutirão de teste
@@ -155,9 +191,9 @@ A câmera abre pelo próprio campo de foto da página (o app de câmera do celul
 
 O sistema não depende de internet: não usa CDN, fontes externas nem serviços de fora, e o reconhecimento facial roda no próprio servidor. No mutirão, um computador na rede Wi-Fi do evento faz o papel de servidor e os celulares da equipe abrem o endereço dele.
 
-1. Ligue o computador e os celulares no mesmo roteador e descubra o IP do computador (`hostname -I`, por exemplo `192.168.0.10`).
+1. Ligue o computador e os celulares no mesmo roteador e descubra o IP do computador (`hostname -I` no Linux ou `ipconfig` no Windows, por exemplo `192.168.0.10`).
 2. No `.env` do computador, inclua o IP: `DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,192.168.0.10`.
-3. Suba o servidor com `python manage.py runserver 0.0.0.0:8000` e abra `http://192.168.0.10:8000` nos celulares.
+3. Suba o servidor com `python manage.py runserver 0.0.0.0:8000` e abra `http://192.168.0.10:8000` nos celulares. No Windows, se o Firewall perguntar, permita o acesso do Python.
 
 Assim é para ensaio, em modo de desenvolvimento (`DJANGO_DEBUG=1`). No mutirão de verdade, com `DJANGO_DEBUG=0`, os dados precisam passar por HTTPS (RNF-08). Coloque um proxy HTTPS na frente do Django, por exemplo o [Caddy](https://caddyserver.com) com certificado interno, e ligue `DJANGO_PROXY_HTTPS=1` no `.env`. Exemplo de `Caddyfile`:
 
