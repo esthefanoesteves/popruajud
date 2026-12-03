@@ -82,12 +82,22 @@ AREAS = (
     Area(
         chave="credenciamento",
         titulo="Credenciamento",
-        descricao="Cadastre a pessoa com os dados mínimos, a foto com consentimento e a triagem, e imprima a credencial.",
+        descricao="Cadastre a pessoa com os dados, a foto do rosto e a triagem, e imprima a credencial.",
         perfil=perfis.CREDENCIADOR,
         atalhos=(
             Atalho("Credenciar pessoa", "credenciamento:novo", ("credenciamento.add_pessoa",)),
             Atalho("Imprimir credenciais", "credenciamento:credenciais", ("credenciamento.view_pessoa",)),
             _lista("Pessoas credenciadas", "credenciamento", "pessoa"),
+        ),
+    ),
+    Area(
+        chave="portaria",
+        titulo="Entrada e saída",
+        descricao="Registre quem entra e quem sai do evento. Com a lotação cheia, a entrada espera alguém sair.",
+        perfil=perfis.OPERADOR_POSTO,
+        atalhos=(
+            _posto("ENTRADA"),
+            _lista("Entradas e saídas", "acesso", "movimento"),
         ),
     ),
     Area(

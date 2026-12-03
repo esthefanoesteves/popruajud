@@ -5,7 +5,7 @@ na ordem abaixo (quem é referenciado vai antes). A nuvem guarda um Vínculo de
 cada registro recebido com o registro dela, então reenviar não duplica nada:
 o que já chegou é atualizado; a auditoria e os cadastros de apoio só entram uma vez.
 
-Fotos e modelos faciais nunca saem do servidor do mutirão (RD-02, RF-18).
+Fotos e modelos faciais não vão no pacote: ficam guardados no servidor do mutirão.
 """
 
 from __future__ import annotations
@@ -40,19 +40,24 @@ ESPECIES = (
     Especie(
         "mutirao.mutirao",
         ("nome", "local", "data_inicio", "data_fim", "hora_abertura", "hora_encerramento",
-         "cota_cafe_dia", "cota_almoco_dia", "cota_roupas_pessoa", "encerrado_em"),
+         "cota_cafe_dia", "cota_almoco_dia", "cota_roupas_pessoa", "lotacao", "encerrado_em"),
     ),
     Especie("mutirao.posto", ("nome", "setor", "ativo"), {"mutirao": "mutirao.mutirao"}),
     Especie(
         "credenciamento.pessoa",
-        ("numero_credencial", "nome", "nome_social", "data_nascimento", "documento", "prioridade",
-         "consentiu_foto", "consentimento_em", "token_qr", "credenciado_em"),
+        ("numero_credencial", "nome", "nome_social", "apelido", "data_nascimento", "documento", "nome_mae",
+         "nome_pai", "cidade_nascimento", "uf_nascimento", "prioridade", "token_qr", "credenciado_em"),
         {"mutirao": "mutirao.mutirao", "credenciado_por": USUARIO},
         {"servicos_desejados": "acesso.tiposervico"},
     ),
     Especie(
         "acesso.registroacesso",
         ("metodo", "resultado", "similaridade", "decisao_operador", "registrado_em"),
+        {"pessoa": "credenciamento.pessoa", "posto": "mutirao.posto", "operador": USUARIO},
+    ),
+    Especie(
+        "acesso.movimento",
+        ("sentido", "registrado_em"),
         {"pessoa": "credenciamento.pessoa", "posto": "mutirao.posto", "operador": USUARIO},
     ),
     Especie(
@@ -151,7 +156,9 @@ def aplicar(origem: str, rotulo: str, lote: list[dict]) -> dict:
                 novo = obj is None
                 obj = obj or modelo()
                 for campo in especie.campos:
-                    setattr(obj, campo, modelo._meta.get_field(campo).to_python(dados.get(campo)))
+                    if campo not in dados:  # servidor de versão anterior, sem o campo: fica o padrão
+                        continue
+                    setattr(obj, campo, modelo._meta.get_field(campo).to_python(dados[campo]))
                 for campo, alvo in especie.chaves.items():
                     referencia = dados.get(campo)
                     resolvido = _local(origem, alvo, referencia) if referencia is not None else None

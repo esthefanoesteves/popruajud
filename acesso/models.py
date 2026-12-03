@@ -77,6 +77,33 @@ class RegistroAcesso(models.Model):
         return self.resultado == Resultado.CONFIRMADO or self.decisao_operador == Decisao.LIBERADO
 
 
+class Sentido(models.TextChoices):
+    ENTRADA = "ENTRADA", "Entrada"
+    SAIDA = "SAIDA", "Saída"
+
+
+class Movimento(models.Model):
+    """Entrada ou saída do evento, registrada no posto de Entrada e saída.
+
+    Quem está no evento agora é quem entrou hoje e ainda não saiu: é esse
+    número que a lotação do mutirão limita.
+    """
+
+    pessoa = models.ForeignKey(Pessoa, on_delete=models.PROTECT, related_name="movimentos")
+    posto = models.ForeignKey(Posto, on_delete=models.PROTECT, related_name="movimentos")
+    sentido = models.CharField(max_length=7, choices=Sentido.choices)
+    operador = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    registrado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "entrada ou saída"
+        verbose_name_plural = "entradas e saídas"
+        ordering = ["-registrado_em", "-pk"]
+
+    def __str__(self):
+        return f"{self.get_sentido_display()} de {self.pessoa}"
+
+
 class Atendimento(models.Model):
     """RF-09: cada atendimento por instituição e tipo de serviço."""
 

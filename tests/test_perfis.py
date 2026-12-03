@@ -66,6 +66,10 @@ def test_passagens_e_atendimentos_nao_sao_criados_pelo_painel(admin_client):
     assert admin_client.get(reverse("admin:acesso_atendimento_add")).status_code == 403
 
 
+def test_credenciar_so_pela_tela_que_exige_a_foto(admin_client):
+    assert admin_client.get(reverse("admin:credenciamento_pessoa_add")).status_code == 403
+
+
 def test_painel_liga_o_mutirao_as_telas(admin_client, mutirao, pessoa):
     mutiroes = admin_client.get(reverse("admin:mutirao_mutirao_changelist")).content.decode()
     pessoas = admin_client.get(reverse("admin:credenciamento_pessoa_changelist")).content.decode()

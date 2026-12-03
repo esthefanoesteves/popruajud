@@ -2,8 +2,8 @@
 
 RF-05 (gerar o modelo), RF-08 (reconhecer no posto), RF-14 (conferência), RNF-09 (limiar).
 
-RD-03: este módulo só compara um rosto com modelos de pessoas credenciadas que
-consentiram. Não guarda imagens, não classifica emoções nem comportamento.
+RD-03: este módulo só compara um rosto com os modelos das pessoas credenciadas.
+Não guarda imagens, não classifica emoções nem comportamento.
 RD-04: abaixo do limiar o resultado é "conferir", nunca "negar".
 """
 

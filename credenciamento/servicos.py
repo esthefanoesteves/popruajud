@@ -1,9 +1,8 @@
-"""Credenciamento de uma pessoa (RF-03 a RF-07; RD-02)."""
+"""Credenciamento de uma pessoa (RF-03, RF-05 a RF-07)."""
 
 from __future__ import annotations
 
 from django.db import transaction
-from django.utils import timezone
 
 from acesso.face import mais_parecido, obter_reconhecedor
 from acesso.servicos import modelos_do_mutirao
@@ -21,40 +20,29 @@ class PossivelDuplicada(Exception):
         self.similaridade = similaridade
 
 
-def credenciar(dados: dict, servicos, foto: bytes | None, consentiu: bool, operador,
-               aceitar_parecida: bool = False) -> Pessoa:
-    """Cria a pessoa e, se ela consentiu, guarda a foto e o modelo facial cifrados.
+def credenciar(dados: dict, servicos, foto: bytes, operador, aceitar_parecida: bool = False) -> Pessoa:
+    """Cria a pessoa e guarda a foto e o modelo facial dela, cifrados.
 
-    RD-02: sem consentimento, a foto é descartada e nada de rosto é guardado.
-    Antes de gravar, procura alguém parecido no mesmo mutirão para evitar duas
-    credenciais da mesma pessoa (o que furaria as cotas).
+    A foto é obrigatória. Antes de gravar, procura alguém parecido no mesmo
+    mutirão para evitar duas credenciais da mesma pessoa (o que furaria as cotas).
     """
-    modelo = referencia = None
-    if consentiu and foto:
-        reconhecedor = obter_reconhecedor()
-        modelo = reconhecedor.extrair_modelo(foto)  # FaceNaoEncontrada sobe com a mensagem
-        referencia = reconhecedor.foto_de_referencia(foto)
-        if not aceitar_parecida:
-            pessoa_id, similaridade = mais_parecido(modelo, modelos_do_mutirao(dados["mutirao"]))
-            if pessoa_id is not None and similaridade >= reconhecedor.limiar:
-                raise PossivelDuplicada(Pessoa.objects.get(pk=pessoa_id), similaridade)
+    if not foto:
+        raise ValueError("A foto do rosto é obrigatória no credenciamento.")
+    reconhecedor = obter_reconhecedor()
+    modelo = reconhecedor.extrair_modelo(foto)  # FaceNaoEncontrada sobe com a mensagem
+    referencia = reconhecedor.foto_de_referencia(foto)
+    if not aceitar_parecida:
+        pessoa_id, similaridade = mais_parecido(modelo, modelos_do_mutirao(dados["mutirao"]))
+        if pessoa_id is not None and similaridade >= reconhecedor.limiar:
+            raise PossivelDuplicada(Pessoa.objects.get(pk=pessoa_id), similaridade)
 
     with transaction.atomic():
-        pessoa = Pessoa(
-            **dados,
-            consentiu_foto=consentiu,
-            consentimento_em=timezone.now(),
-            credenciado_por=operador,
-        )
+        pessoa = Pessoa(**dados, credenciado_por=operador)
         pessoa.save()
         pessoa.servicos_desejados.set(servicos)
-        if modelo is not None:
-            faciais = DadosFaciais(pessoa=pessoa)
-            faciais.definir_foto(referencia)
-            faciais.definir_modelo(modelo)
-            faciais.save()
-        registrar(
-            operador, "credenciamento", pessoa,
-            consentiu_foto=consentiu, com_dados_faciais=modelo is not None,
-        )
+        faciais = DadosFaciais(pessoa=pessoa)
+        faciais.definir_foto(referencia)
+        faciais.definir_modelo(modelo)
+        faciais.save()
+        registrar(operador, "credenciamento", pessoa, com_dados_faciais=True)
     return pessoa

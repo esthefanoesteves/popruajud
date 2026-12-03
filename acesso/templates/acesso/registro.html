@@ -23,15 +23,18 @@
       {% else %}
         <div class="pj-foto-referencia pj-foto-referencia--vazia">
           {% include "portal/_icone.html" with nome="pessoa" %}
-          <span>Sem foto: confira pelo nome e pelo documento</span>
+          <span>Sem foto: confira pelo nome, pelo documento e pelo nome da mãe</span>
         </div>
       {% endif %}
       <dl class="pj-dados">
         <div><dt>Credencial</dt><dd class="pj-credencial-num">{{ pessoa.credencial }}</dd></div>
         <div><dt>Nome</dt><dd>{{ pessoa.nome_exibicao }}</dd></div>
         {% if pessoa.nome_social %}<div><dt>Nome de registro</dt><dd>{{ pessoa.nome }}</dd></div>{% endif %}
+        {% if pessoa.apelido %}<div><dt>Apelido</dt><dd>{{ pessoa.apelido }}</dd></div>{% endif %}
         {% if pessoa.data_nascimento %}<div><dt>Nascimento</dt><dd>{{ pessoa.data_nascimento|date:"d/m/Y" }}</dd></div>{% endif %}
         {% if pessoa.documento %}<div><dt>Documento</dt><dd>{{ pessoa.documento }}</dd></div>{% endif %}
+        {% if pessoa.nome_mae %}<div><dt>Mãe</dt><dd>{{ pessoa.nome_mae }}</dd></div>{% endif %}
+        {% if pessoa.naturalidade %}<div><dt>Onde nasceu</dt><dd>{{ pessoa.naturalidade }}</dd></div>{% endif %}
       </dl>
     </div>
     {% if perms.acesso.change_registroacesso %}
@@ -63,6 +66,30 @@
       </ul>
     </div>
   </section>
+
+  {% if portaria %}
+    <section class="pj-cartao">
+      <h2 class="pj-cartao-titulo">Entrada e saída</h2>
+      {% if portaria.dentro %}
+        <p class="pj-cota">No evento desde as <strong>{{ portaria.desde }}</strong>.</p>
+        <form method="post" action="{% url 'posto:movimento' posto.pk registro.pk %}" data-sem-duplo-envio>
+          {% csrf_token %}
+          <input type="hidden" name="sentido" value="SAIDA">
+          <button type="submit" class="pj-botao-primario">Registrar saída</button>
+        </form>
+      {% elif portaria.lotacao.lotado %}
+        <p class="pj-alerta pj-alerta--erro" role="alert">Evento lotado: {{ portaria.lotacao.dentro }} de {{ portaria.lotacao.limite }} pessoa{{ portaria.lotacao.limite|pluralize }}. A entrada só libera quando alguém sair.</p>
+      {% else %}
+        <p class="pj-cota">Fora do evento.</p>
+        <form method="post" action="{% url 'posto:movimento' posto.pk registro.pk %}" data-sem-duplo-envio>
+          {% csrf_token %}
+          <input type="hidden" name="sentido" value="ENTRADA">
+          <button type="submit" class="pj-botao-primario">Registrar entrada</button>
+        </form>
+      {% endif %}
+    </section>
+    {% include "acesso/_lotacao.html" with l=portaria.lotacao %}
+  {% endif %}
 
   {% if refeicoes %}
     <section class="pj-cartao">

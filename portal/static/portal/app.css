@@ -727,6 +727,94 @@ html[data-theme="dark"] {
     to { opacity: .45; }
 }
 
+/* ===== Câmera do computador (janela da webcam) ===== */
+
+/* O app.js abre esta janela no computador, quando a câmera pode ser usada. */
+.pj-webcam {
+    width: min(720px, 100% - 32px);
+    max-width: none;
+    max-height: calc(100% - 32px);
+    margin: auto;
+    padding: 22px;
+    overflow: auto;
+    color: var(--pj-texto);
+    background: var(--pj-superficie);
+    border: 1px solid var(--pj-borda);
+    border-radius: var(--pj-raio);
+    box-shadow: var(--pj-sombra-alta);
+}
+
+/* Cor fixa (a tinta do tema): em navegadores mais antigos o ::backdrop não enxerga as variáveis. */
+.pj-webcam::backdrop {
+    background: rgba(11, 20, 36, .72);
+}
+
+.pj-app .pj-webcam-titulo {
+    font-size: 1.25rem;
+}
+
+.pj-app .pj-webcam-dica {
+    margin: 4px 0 14px;
+    font-size: .9375rem;
+    color: var(--pj-texto-3);
+}
+
+.pj-webcam-quadro {
+    overflow: hidden;
+    background: #000;
+    border-radius: var(--pj-raio-md);
+}
+
+/* Altura fixa pela proporção (a janela não pula quando a imagem chega) e
+   "contain": a prévia mostra o quadro inteiro, igual à foto que vai sair. */
+.pj-webcam-video {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 56vh;
+    aspect-ratio: 16 / 9;
+    object-fit: contain;
+}
+
+/* Espelho só na tela: a foto sai como a câmera vê. */
+.pj-webcam-video--espelho {
+    transform: scaleX(-1);
+}
+
+.pj-app .pj-webcam-aviso {
+    margin: 10px 0 0;
+    font-size: .9375rem;
+    color: var(--pj-texto-3);
+}
+
+/* Câmera com problema: o aviso vira um alerta de erro no lugar da imagem. */
+.pj-app .pj-webcam-aviso.pj-alerta {
+    margin: 0;
+    color: var(--pj-texto);
+}
+
+.pj-webcam-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 18px 0 0;
+}
+
+/* Tela estreita: "Escolher um arquivo" numa linha; "Cancelar" e "Tirar foto" na de baixo. */
+.pj-webcam-acoes > button {
+    flex: 1 1 0;
+}
+
+.pj-webcam-acoes > .pj-webcam-arquivo {
+    flex: 1 1 100%;
+}
+
+/* "Tirar foto" antes de a imagem chegar: continua focável, mas ainda não age. */
+.pj-webcam [aria-disabled="true"] {
+    cursor: progress;
+    opacity: .6;
+}
+
 /* ===== Posto: identificar a pessoa ===== */
 
 .pj-identificar {
@@ -1619,6 +1707,16 @@ html[data-theme="dark"] {
     .pj-app h1 {
         font-size: 1.875rem;
     }
+
+    /* Uma linha só: "Escolher um arquivo" à esquerda; "Cancelar" e "Tirar foto" à direita. */
+    .pj-webcam-acoes > button,
+    .pj-webcam-acoes > .pj-webcam-arquivo {
+        flex: none;
+    }
+
+    .pj-webcam-acoes > .pj-webcam-arquivo {
+        margin-right: auto;
+    }
 }
 
 @media (min-width: 900px) {
@@ -1655,6 +1753,10 @@ html[data-theme="dark"] {
         flex-direction: row;
         min-height: 96px;
         text-align: left;
+    }
+
+    .pj-webcam {
+        padding: 16px;
     }
 
     .pj-app-topo .pj-marca-texto small {

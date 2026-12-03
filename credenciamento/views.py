@@ -26,15 +26,14 @@ def novo(request):
     if request.method == "POST" and form.is_valid():
         dados = {
             campo: form.cleaned_data[campo]
-            for campo in ("mutirao", "nome", "nome_social", "data_nascimento", "documento", "prioridade")
+            for campo in form.Meta.fields
+            if campo != "servicos_desejados"
         }
-        arquivo = form.cleaned_data.get("foto")
         try:
             pessoa = credenciar(
                 dados,
                 form.cleaned_data["servicos_desejados"],
-                arquivo.read() if arquivo else None,
-                form.cleaned_data["consentimento"],
+                form.cleaned_data["foto"].read(),
                 request.user,
                 aceitar_parecida=form.cleaned_data["aceitar_parecida"],
             )

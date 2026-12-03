@@ -19,8 +19,8 @@ class IdentificacaoFalhou(Exception):
 
 
 def modelos_do_mutirao(mutirao) -> Iterator[tuple[int, np.ndarray]]:
-    """RD-03: só entram na comparação as pessoas do mutirão que consentiram."""
-    dados = DadosFaciais.objects.filter(pessoa__mutirao=mutirao, pessoa__consentiu_foto=True)
+    """Modelos faciais das pessoas credenciadas no mutirão."""
+    dados = DadosFaciais.objects.filter(pessoa__mutirao=mutirao)
     for item in dados.only("pessoa_id", "modelo_cifrado"):
         yield item.pessoa_id, item.obter_modelo()
 

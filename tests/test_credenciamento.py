@@ -1,7 +1,5 @@
 import numpy as np
-import pytest
 from django.contrib.auth.models import Group
-from django.core.exceptions import ValidationError
 
 from credenciamento.models import DadosFaciais, Pessoa
 from mutirao import perfis
@@ -12,8 +10,8 @@ def test_perfis_existem_apos_migracao(db):
     assert set(Group.objects.values_list("name", flat=True)) >= set(perfis.TODOS)
 
 
-def test_so_o_nome_e_obrigatorio(mutirao):
-    """RNF-10 / RD-01: sem documento, sem data de nascimento, sem barreira."""
+def test_documento_e_nascimento_nao_sao_obrigatorios(mutirao):
+    """RD-01: sem documento e sem data de nascimento, sem barreira."""
     p = Pessoa(mutirao=mutirao, nome="João")
     p.full_clean(exclude=["numero_credencial"])
     p.save()
@@ -33,21 +31,8 @@ def test_nome_social_prevalece(mutirao):
     assert "Nome Social" in str(p)
 
 
-def test_dados_faciais_exigem_consentimento(pessoa):
-    """RD-02: quem recusou a foto não tem dados faciais guardados."""
-    pessoa.consentiu_foto = False
-    pessoa.save()
-    dados = DadosFaciais(pessoa=pessoa)
-    dados.definir_foto(b"jpeg")
-    dados.definir_modelo(np.ones(128, dtype=np.float32))
-    with pytest.raises(ValidationError):
-        dados.save()
-
-
 def test_dados_faciais_cifrados_em_repouso(pessoa):
     """RNF-08: o banco guarda só o cifrado; a leitura devolve o original."""
-    pessoa.consentiu_foto = True
-    pessoa.save()
     foto = b"\xff\xd8 foto de referencia"
     vetor = np.arange(128, dtype=np.float32)
     dados = DadosFaciais(pessoa=pessoa)

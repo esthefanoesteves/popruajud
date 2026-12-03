@@ -1,27 +1,25 @@
-"""Encerramento do mutirão (RF-18 / RD-08)."""
+"""Encerramento do mutirão."""
 
 from django.db import transaction
 from django.utils import timezone
 
 from auditoria.models import registrar
-from credenciamento.models import DadosFaciais
 
 from .models import Mutirao
 
 
-def encerrar(mutirao: Mutirao, usuario) -> int:
-    """Encerra o mutirão e apaga as fotos e os modelos faciais das pessoas dele.
+def encerrar(mutirao: Mutirao, usuario) -> bool:
+    """Encerra o mutirão: o credenciamento e os postos dele param.
 
-    Devolve quantos registros de dados faciais foram eliminados. Encerrar duas
-    vezes não faz nada na segunda.
+    Pessoas, fotos, modelos faciais, passagens, entregas e auditoria continuam
+    guardados. Devolve False se o mutirão já estava encerrado.
     """
     with transaction.atomic():
         travado = Mutirao.objects.select_for_update().get(pk=mutirao.pk)
         if travado.encerrado_em is not None:
-            return 0
-        eliminados, _ = DadosFaciais.objects.filter(pessoa__mutirao=travado).delete()
+            return False
         travado.encerrado_em = timezone.now()
         travado.save(update_fields=["encerrado_em"])
-        registrar(usuario, "encerramento", travado, dados_faciais_eliminados=eliminados)
+        registrar(usuario, "encerramento", travado)
     mutirao.encerrado_em = travado.encerrado_em
-    return eliminados
+    return True

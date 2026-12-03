@@ -48,6 +48,16 @@ def test_escolher_vai_direto_quando_o_setor_tem_um_posto(client, operador_posto,
     assert "Roupas 1" in client.get(reverse("posto:escolher")).content.decode()
 
 
+def test_conferencia_mostra_a_filiacao_para_perguntar(client, operador_posto, posto_alimentos, pessoa):
+    pessoa.apelido, pessoa.nome_mae, pessoa.cidade_nascimento, pessoa.uf_nascimento = "Tia", "Rosa Lima", "Natal", "RN"
+    pessoa.save()
+
+    resposta = _identificar(client, posto_alimentos, modo="numero", numero="1")
+
+    html = client.get(resposta.url).content.decode()
+    assert "Rosa Lima" in html and "Natal/RN" in html and "Tia" in html
+
+
 def test_numero_sempre_passa_pela_conferencia(client, operador_posto, posto_alimentos, pessoa):
     resposta = _identificar(client, posto_alimentos, modo="numero", numero="1")
 

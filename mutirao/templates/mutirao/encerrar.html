@@ -13,16 +13,15 @@
 <section class="pj-cartao pj-cartao--perigo">
   <h2 class="pj-cartao-titulo">O que acontece ao encerrar</h2>
   <ol class="pj-passos">
-    <li>O credenciamento e os postos deste mutirão param de funcionar.</li>
-    <li>As fotos e os modelos faciais de <strong>{{ dados_faciais }} pessoa{{ dados_faciais|pluralize }}</strong> são apagados de vez. Não há como recuperar.</li>
-    <li>Os números das {{ pessoas }} pessoa{{ pessoas|pluralize }} credenciada{{ pessoas|pluralize }}, das entregas e dos atendimentos continuam, para o relatório final e a auditoria.</li>
+    <li>O credenciamento e os postos deste mutirão param de funcionar. Não dá para reabrir.</li>
+    <li>Os dados e as fotos das {{ pessoas }} pessoa{{ pessoas|pluralize }} credenciada{{ pessoas|pluralize }}, as passagens, as entregas e os atendimentos continuam guardados, para o relatório final e a auditoria.</li>
   </ol>
   <form method="post" class="pj-form-compacto" data-sem-duplo-envio>
     {% csrf_token %}
-    <label class="pj-opcao pj-opcao--linha"><input type="checkbox" name="confirmo" value="sim" required><span>Entendi: encerrar o mutirão e apagar os dados faciais.</span></label>
+    <label class="pj-opcao pj-opcao--linha"><input type="checkbox" name="confirmo" value="sim" required><span>Entendi: encerrar o mutirão.</span></label>
     <div class="pj-barra-acao pj-barra-acao--dupla">
       <a class="pj-botao-secundario" href="{% url 'mutirao:lista' %}">Cancelar</a>
-      <button type="submit" class="pj-botao-perigo">Encerrar e apagar dados faciais</button>
+      <button type="submit" class="pj-botao-perigo">Encerrar o mutirão</button>
     </div>
   </form>
 </section>

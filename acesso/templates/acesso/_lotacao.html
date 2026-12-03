@@ -1,0 +1,18 @@
+{% load l10n %}
+<section class="pj-cartao" aria-label="Lotação do evento">
+  <div class="pj-medidor-linha">
+    <strong>No evento agora</strong>
+    <span>{{ l.dentro }}{% if l.limite %} de {{ l.limite }}{% endif %} pessoa{% if l.limite %}{{ l.limite|pluralize }}{% else %}{{ l.dentro|pluralize }}{% endif %}</span>
+  </div>
+  {% if l.limite %}
+    <div class="pj-medidor pj-medidor--{{ l.classe }}" role="meter" aria-valuemin="0" aria-valuemax="{{ l.limite }}" aria-valuenow="{{ l.dentro }}" aria-label="No evento agora: {{ l.dentro }} de {{ l.limite }}">
+      <span style="width: {{ l.largura|unlocalize }}%"></span>
+    </div>
+  {% endif %}
+  {% if l.lotado %}
+    <p class="pj-status pj-status--critico">{% include "portal/_icone.html" with nome="alerta" %} Evento lotado: a entrada só libera quando alguém sair.</p>
+  {% elif l.estado == "quase" %}
+    <p class="pj-status pj-status--aviso">{% include "portal/_icone.html" with nome="alerta" %} Quase lotado: {{ l.vagas }} vaga{{ l.vagas|pluralize }}.</p>
+  {% endif %}
+  <p class="pj-status">{{ l.entradas }} entrada{{ l.entradas|pluralize }} e {{ l.saidas }} saída{{ l.saidas|pluralize }} hoje{% if l.limite and not l.lotado and l.estado != "quase" %} · {{ l.vagas }} vaga{{ l.vagas|pluralize }}{% endif %}{% if not l.limite %} · sem limite de lotação{% endif %}</p>
+</section>

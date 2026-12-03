@@ -40,8 +40,7 @@
         <tr><th scope="row">Pessoas credenciadas</th><td class="pj-num">{{ publico.credenciadas }}</td></tr>
         <tr><th scope="row">Com nome social</th><td class="pj-num">{{ publico.com_nome_social }}</td></tr>
         <tr><th scope="row">Com documento</th><td class="pj-num">{{ publico.com_documento }}</td></tr>
-        <tr><th scope="row">Aceitaram a foto</th><td class="pj-num">{{ publico.consentiram_foto }}</td></tr>
-        <tr><th scope="row">Recusaram a foto</th><td class="pj-num">{{ publico.recusaram_foto }}</td></tr>
+        <tr><th scope="row">Com foto do rosto</th><td class="pj-num">{{ publico.com_foto }}</td></tr>
       </tbody>
     </table>
     <div>
@@ -58,6 +57,14 @@
 
 <section class="pj-cartao pj-relatorio-secao">
   <h2 class="pj-cartao-titulo">2. Acesso aos setores</h2>
+  <table class="pj-tabela">
+    <tbody>
+      <tr><th scope="row">Lotação máxima</th><td class="pj-num">{% if acesso.lotacao is not None %}{{ acesso.lotacao }}{% else %}sem limite{% endif %}</td></tr>
+      <tr><th scope="row">Entradas no evento</th><td class="pj-num">{{ acesso.entradas }}</td></tr>
+      <tr><th scope="row">Saídas do evento</th><td class="pj-num">{{ acesso.saidas }}</td></tr>
+      <tr><th scope="row">Maior número de pessoas ao mesmo tempo</th><td class="pj-num">{{ acesso.pico }}{% if acesso.pico_em %} ({{ acesso.pico_em|date:"d/m H:i" }}){% endif %}</td></tr>
+    </tbody>
+  </table>
   <div class="pj-grade-2">
     <table class="pj-tabela">
       <thead><tr><th scope="col">Setor</th><th scope="col" class="pj-num">Passagens</th><th scope="col" class="pj-num">Pessoas</th></tr></thead>
@@ -157,12 +164,12 @@
 </section>
 
 <section class="pj-cartao pj-relatorio-secao">
-  <h2 class="pj-cartao-titulo">6. Proteção dos dados</h2>
+  <h2 class="pj-cartao-titulo">6. Segurança dos dados</h2>
+  <p>{{ publico.com_foto }} pessoa{{ publico.com_foto|pluralize }} com foto e modelo facial guardados, cifrados em AES-256. Todas as ações da equipe ficam na trilha de auditoria, que não pode ser alterada.</p>
   {% if mutirao.aberto %}
-    <p>O mutirão está em andamento: {{ publico.dados_faciais_guardados }} pessoa{{ publico.dados_faciais_guardados|pluralize }} com foto e modelo facial guardados, cifrados em AES-256. Eles são apagados quando a coordenação encerrar o mutirão.</p>
-    {% if perms.mutirao.change_mutirao %}<p class="pj-nao-imprimir"><a href="{% url 'mutirao:encerrar' mutirao.pk %}">Encerrar o mutirão e apagar os dados faciais</a></p>{% endif %}
+    {% if perms.mutirao.change_mutirao %}<p class="pj-nao-imprimir"><a href="{% url 'mutirao:encerrar' mutirao.pk %}">Encerrar o mutirão</a></p>{% endif %}
   {% else %}
-    <p>Mutirão encerrado em {{ mutirao.encerrado_em|date:"d/m/Y H:i" }}. As fotos e os modelos faciais foram apagados no encerramento; restam {{ publico.dados_faciais_guardados }}. Todas as ações da equipe ficam na trilha de auditoria, que não pode ser alterada.</p>
+    <p>Mutirão encerrado em {{ mutirao.encerrado_em|date:"d/m/Y H:i" }}.</p>
   {% endif %}
 </section>
 {% endblock %}

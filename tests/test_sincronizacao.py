@@ -9,10 +9,10 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.urls import reverse
 
-from acesso.models import Metodo, RegistroAcesso, Resultado
+from acesso.models import Metodo, Movimento, RegistroAcesso, Resultado, Sentido
 from auditoria.models import RegistroAuditoria, registrar
 from credenciamento.models import Pessoa
-from mutirao.models import Mutirao, Posto
+from mutirao.models import Mutirao, Posto, Setor
 from sincronizacao.envio import SemConexao, enviar
 from sincronizacao.models import Envio, Vinculo
 from tests.conftest import com_rosto
@@ -135,8 +135,7 @@ LOTES = [
     ("mutirao.posto", [{"id": 5, "nome": "Almoço 1", "setor": "ALIMENTOS", "ativo": True, "mutirao": 3}]),
     ("credenciamento.pessoa", [{
         "id": 11, "numero_credencial": 42, "nome": "Maria", "nome_social": "", "data_nascimento": None,
-        "documento": "", "prioridade": "", "consentiu_foto": True,
-        "consentimento_em": "2026-11-23T13:00:00+00:00", "token_qr": TOKEN_QR,
+        "documento": "", "prioridade": "", "token_qr": TOKEN_QR,
         "credenciado_em": "2026-11-23T13:00:00+00:00", "mutirao": 3, "credenciado_por": 7,
         "servicos_desejados": [],
     }]),
@@ -226,3 +225,22 @@ def test_ida_e_volta_entre_dois_servidores(client, nuvem, dados_do_mutirao):
 
     assert Pessoa.objects.count() == 2 and Mutirao.objects.count() == 2
     assert RegistroAcesso.objects.count() == 2
+
+
+def test_entradas_e_saidas_vao_para_a_nuvem(client, nuvem, dados_do_mutirao, operador):
+    portao = Posto.objects.create(mutirao=dados_do_mutirao.mutirao, nome="Portão", setor=Setor.ENTRADA)
+    Movimento.objects.create(pessoa=dados_do_mutirao, posto=portao, sentido=Sentido.ENTRADA, operador=operador)
+    lotes = NuvemFalsa()
+    enviar(DESTINO, TOKEN, enviar_lote=lotes)
+
+    modelos = lotes.modelos()
+    assert modelos.index("mutirao.posto") < modelos.index("acesso.movimento")
+    for lote in lotes.lotes:
+        for registro in lote["registros"]:
+            if lote["modelo"] == "credenciamento.pessoa":
+                registro["token_qr"] = str(uuid.uuid4())
+        assert _receber(client, lote["modelo"], lote["registros"]).status_code == 200
+
+    copia = Movimento.objects.exclude(pessoa=dados_do_mutirao).get()
+    assert (copia.sentido, copia.posto.nome, copia.pessoa.nome) == (Sentido.ENTRADA, "Portão", "Maria")
+    assert copia.posto.mutirao != portao.mutirao

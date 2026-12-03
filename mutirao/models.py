@@ -7,6 +7,8 @@ from django.utils import timezone
 
 class Setor(models.TextChoices):
     CREDENCIAMENTO = "CREDENCIAMENTO", "Credenciamento"
+    # Portão do evento: registra quem entra e quem sai, dentro da lotação.
+    ENTRADA = "ENTRADA", "Entrada e saída"
     SERVICOS = "SERVICOS", "Serviços"
     ALIMENTOS = "ALIMENTOS", "Alimentos"
     ROUPAS = "ROUPAS", "Roupas"
@@ -14,7 +16,7 @@ class Setor(models.TextChoices):
 
 class MutiraoQuerySet(models.QuerySet):
     def abertos(self):
-        """Mutirões ainda não encerrados (RF-18)."""
+        """Mutirões ainda não encerrados."""
         return self.filter(encerrado_em__isnull=True)
 
     def atual(self):
@@ -35,7 +37,12 @@ class Mutirao(models.Model):
     cota_almoco_dia = models.PositiveSmallIntegerField("cota de almoço por dia", default=1)
     # RF-12: definida pela coordenação antes do evento (premissa do escopo).
     cota_roupas_pessoa = models.PositiveSmallIntegerField("cota de peças de roupa por pessoa")
-    # RF-18: marca o fim do tratamento dos dados faciais.
+    # Controle de lotação: com o evento cheio, a entrada só libera quando alguém sai.
+    lotacao = models.PositiveIntegerField(
+        "lotação máxima", null=True, blank=True,
+        help_text="Quantas pessoas podem estar no evento ao mesmo tempo. Em branco, não há limite.",
+    )
+    # Encerrado, o credenciamento e os postos param; os dados continuam guardados.
     encerrado_em = models.DateTimeField(null=True, blank=True)
 
     objects = MutiraoQuerySet.as_manager()

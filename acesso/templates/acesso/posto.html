@@ -11,6 +11,8 @@
   <p class="pj-subtitulo">Identifique a pessoa pelo rosto, pelo QR da credencial ou pelo número.</p>
 </div>
 
+{% if lotacao %}{% include "acesso/_lotacao.html" with l=lotacao %}{% endif %}
+
 {% if estoque %}
   <ul class="pj-estoque" aria-label="Estoque">
     {% for rotulo, quantidade in estoque %}

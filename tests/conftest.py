@@ -99,11 +99,9 @@ def reconhecedor(monkeypatch):
 
 
 def com_rosto(pessoa, *vetor):
-    """Guarda dados faciais de quem consentiu, com o vetor dado."""
+    """Guarda os dados faciais da pessoa, com o vetor dado."""
     from credenciamento.models import DadosFaciais
 
-    pessoa.consentiu_foto = True
-    pessoa.save()
     dados = DadosFaciais(pessoa=pessoa)
     dados.definir_foto(b"jpeg-de-referencia")
     dados.definir_modelo(np.array([vetor], dtype=np.float32))

@@ -1,4 +1,4 @@
-"""Coordenação: painel em tempo real (RF-15), relatório final (RF-16) e encerramento (RF-18)."""
+"""Coordenação: painel em tempo real (RF-15), relatório final (RF-16) e encerramento."""
 
 import pytest
 from django.urls import reverse
@@ -66,7 +66,7 @@ def test_relatorio_final_e_planilha(client, movimento):
     planilha = client.get(reverse("mutirao:relatorio_csv", args=[movimento.pk]))
     linhas = planilha.content.decode("utf-8-sig").splitlines()
 
-    assert "1. Público atendido" in html and "6. Proteção dos dados" in html
+    assert "1. Público atendido" in html and "6. Segurança dos dados" in html
     assert planilha["Content-Type"].startswith("text/csv")
     assert "Público;Pessoas credenciadas;3" in linhas
     assert "Fornecedores;Cozinha Solidária · Almoço;10" in linhas
@@ -78,24 +78,24 @@ def test_lista_de_mutiroes_conta_as_pessoas(client, movimento):
     assert "3 pessoas credenciadas" in html
 
 
-def test_encerrar_apaga_os_dados_faciais(client, movimento):
+def test_encerrar_guarda_as_fotos(client, movimento):
     pessoa = Pessoa.objects.get(nome="A")
     com_rosto(pessoa, 1, 0, 0)
     url = reverse("mutirao:encerrar", args=[movimento.pk])
 
     client.post(url)  # sem marcar a confirmação, nada acontece
-    assert DadosFaciais.objects.count() == 1
+    movimento.refresh_from_db()
+    assert movimento.encerrado_em is None
 
     resposta = client.post(url, {"confirmo": "sim"})
 
     movimento.refresh_from_db()
     assert resposta.url == reverse("mutirao:relatorio", args=[movimento.pk])
     assert movimento.encerrado_em is not None
-    assert not DadosFaciais.objects.exists()
+    assert DadosFaciais.objects.get().obter_foto() == b"jpeg-de-referencia"
     assert Pessoa.objects.filter(mutirao=movimento).count() == 3
-    auditoria = RegistroAuditoria.objects.get(acao="encerramento")
-    assert auditoria.detalhes == {"dados_faciais_eliminados": 1}
-    assert "foram apagados no encerramento" in client.get(resposta.url).content.decode()
+    assert RegistroAuditoria.objects.filter(acao="encerramento").count() == 1
+    assert "Mutirão encerrado em" in client.get(resposta.url).content.decode()
 
 
 def test_credenciador_nao_encerra(client, equipe, movimento):

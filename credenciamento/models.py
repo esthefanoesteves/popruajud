@@ -1,13 +1,12 @@
-"""Credenciamento (EAP 2.0): dados mínimos, consentimento, foto, credencial QR e triagem.
+"""Credenciamento (EAP 2.0): dados da pessoa, foto, credencial QR e triagem.
 
-RF-03 a RF-07; RD-01, RD-02, RD-05, RD-06; RNF-08, RNF-10.
+RF-03, RF-05 a RF-07; RD-01, RD-05, RD-06; RNF-08.
 """
 
 import uuid
 
 import numpy as np
 from django.conf import settings
-from django.core.exceptions import ValidationError
 from django.db import models, transaction
 
 from core.cripto import cifrar, decifrar
@@ -24,21 +23,57 @@ class Prioridade(models.TextChoices):
     CRIANCA_COLO = "CRIANCA_COLO", "Com criança de colo"
 
 
+class UF(models.TextChoices):
+    """Estado onde a pessoa nasceu."""
+
+    AC = "AC", "Acre"
+    AL = "AL", "Alagoas"
+    AP = "AP", "Amapá"
+    AM = "AM", "Amazonas"
+    BA = "BA", "Bahia"
+    CE = "CE", "Ceará"
+    DF = "DF", "Distrito Federal"
+    ES = "ES", "Espírito Santo"
+    GO = "GO", "Goiás"
+    MA = "MA", "Maranhão"
+    MT = "MT", "Mato Grosso"
+    MS = "MS", "Mato Grosso do Sul"
+    MG = "MG", "Minas Gerais"
+    PA = "PA", "Pará"
+    PB = "PB", "Paraíba"
+    PR = "PR", "Paraná"
+    PE = "PE", "Pernambuco"
+    PI = "PI", "Piauí"
+    RJ = "RJ", "Rio de Janeiro"
+    RN = "RN", "Rio Grande do Norte"
+    RS = "RS", "Rio Grande do Sul"
+    RO = "RO", "Rondônia"
+    RR = "RR", "Roraima"
+    SC = "SC", "Santa Catarina"
+    SP = "SP", "São Paulo"
+    SE = "SE", "Sergipe"
+    TO = "TO", "Tocantins"
+    EXTERIOR = "EX", "Outro país"
+
+
 class Pessoa(models.Model):
-    """Pessoa credenciada. RNF-10: só o nome é obrigatório."""
+    """Pessoa credenciada. O credenciamento exige o nome e a foto do rosto."""
 
     mutirao = models.ForeignKey(Mutirao, on_delete=models.PROTECT, related_name="pessoas")
     numero_credencial = models.PositiveIntegerField("credencial", editable=False)
     nome = models.CharField(max_length=150)
     # RD-05: telas e credencial usam o nome social quando informado.
     nome_social = models.CharField(max_length=150, blank=True)
+    apelido = models.CharField(max_length=80, blank=True)
     # RF-03 / RD-01: data de nascimento e documento só se a pessoa tiver.
     data_nascimento = models.DateField(null=True, blank=True)
     documento = models.CharField(max_length=30, blank=True)
+    # Para identificar quem não tem documento: filiação e onde nasceu, se a pessoa souber.
+    nome_mae = models.CharField("nome da mãe", max_length=150, blank=True)
+    nome_pai = models.CharField("nome do pai", max_length=150, blank=True)
+    cidade_nascimento = models.CharField("cidade onde nasceu", max_length=100, blank=True)
+    uf_nascimento = models.CharField("estado onde nasceu", max_length=2, choices=UF.choices, blank=True)
     prioridade = models.CharField(max_length=20, choices=Prioridade.choices, blank=True)
-    # RF-04: None = ainda não perguntado; True = aceitou a foto; False = recusou.
-    consentiu_foto = models.BooleanField("consentiu a foto", null=True, blank=True)
-    consentimento_em = models.DateTimeField(null=True, blank=True)
     # RF-06: o QR da credencial carrega só este token, nunca dados pessoais.
     token_qr = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     # RF-07: triagem dos serviços desejados.
@@ -68,6 +103,13 @@ class Pessoa(models.Model):
         return f"{self.numero_credencial:04d}"
 
     @property
+    def naturalidade(self) -> str:
+        """Cidade e estado onde nasceu, como a pessoa informou: "Salvador/BA"."""
+        if self.uf_nascimento == UF.EXTERIOR:
+            return self.cidade_nascimento or "Outro país"
+        return "/".join(parte for parte in (self.cidade_nascimento, self.uf_nascimento) if parte)
+
+    @property
     def tem_dados_faciais(self) -> bool:
         return DadosFaciais.objects.filter(pessoa_id=self.pk).exists()
 
@@ -90,7 +132,7 @@ class Pessoa(models.Model):
 class DadosFaciais(models.Model):
     """Foto de referência e modelo facial (RF-05), cifrados em repouso (RNF-08).
 
-    RD-02: só existe com consentimento. RF-18 / RD-08: apagados ao encerrar o mutirão.
+    Ficam guardados depois que o mutirão é encerrado.
     """
 
     pessoa = models.OneToOneField(Pessoa, on_delete=models.CASCADE, related_name="dados_faciais")
@@ -104,14 +146,6 @@ class DadosFaciais(models.Model):
 
     def __str__(self):
         return f"Dados faciais de {self.pessoa}"
-
-    def clean(self):
-        if self.pessoa.consentiu_foto is not True:
-            raise ValidationError("Sem consentimento registrado, a foto não pode ser guardada (RD-02).")
-
-    def save(self, *args, **kwargs):
-        self.clean()
-        super().save(*args, **kwargs)
 
     # Foto (JPEG ou PNG em bytes)
     def definir_foto(self, imagem: bytes) -> None:

@@ -11,7 +11,8 @@ from django.db.models import Count, Sum
 from django.urls import reverse
 from django.utils import timezone
 
-from acesso.models import Atendimento, RegistroAcesso
+from acesso import lotacao
+from acesso.models import Atendimento, Movimento, RegistroAcesso
 from auditoria.models import RegistroAuditoria
 from credenciamento.models import DadosFaciais, Pessoa
 from entregas.models import EntregaRefeicao, EntregaRoupa
@@ -32,7 +33,7 @@ def test_evento_deste_ano_em_andamento(db, meio_dia):
     assert m.data_inicio.year == m.data_fim.year == hoje.year
     assert m.data_inicio <= hoje <= m.data_fim and m.aberto
     assert Mutirao.objects.atual() == m
-    assert (m.postos.count(), m.pessoas.count()) == (4, 24)
+    assert (m.postos.count(), m.pessoas.count()) == (5, 24)
     assert RegistroAcesso.objects.filter(registrado_em__date=hoje).exists()
     assert not RegistroAcesso.objects.filter(registrado_em__gt=meio_dia).exists()
     assert resumo.passagens == RegistroAcesso.objects.count()
@@ -41,8 +42,8 @@ def test_evento_deste_ano_em_andamento(db, meio_dia):
 def test_movimento_respeita_as_regras(db, meio_dia):
     criar_mutirao_de_teste(pessoas=40, agora=meio_dia)
 
-    # RD-02: dados faciais só de quem consentiu.
-    assert DadosFaciais.objects.count() == Pessoa.objects.filter(consentiu_foto=True).count()
+    # Todo mundo credenciado com foto.
+    assert DadosFaciais.objects.count() == Pessoa.objects.count()
     # RF-10: uma refeição de cada tipo por dia.
     repetidas = EntregaRefeicao.objects.values("pessoa", "tipo", "data").annotate(n=Count("id")).filter(n__gt=1)
     assert not repetidas.exists()
@@ -57,8 +58,27 @@ def test_movimento_respeita_as_regras(db, meio_dia):
     # Duas conferências esperando o operador e uma pessoa não liberada.
     assert RegistroAcesso.objects.filter(resultado="CONFERENCIA", decisao_operador="").count() == 2
     assert RegistroAcesso.objects.filter(decisao_operador="NAO_LIBERADO").count() == 1
+    # Entrada e saída pelo portão: entrada depois da passagem liberada, saída só de quem entrou,
+    # e nunca mais gente dentro do que a lotação.
+    mutirao = Mutirao.objects.get()
+    movimentos = Movimento.objects.order_by("registrado_em", "pk")
+    assert movimentos.filter(sentido="ENTRADA").exists() and movimentos.filter(sentido="SAIDA").exists()
+    dentro = {}
+    for item in movimentos:
+        dia = timezone.localtime(item.registrado_em).date()
+        if item.sentido == "ENTRADA":
+            assert not dentro.get((item.pessoa_id, dia))
+            assert RegistroAcesso.objects.filter(
+                pessoa=item.pessoa, posto=item.posto, registrado_em__lte=item.registrado_em
+            ).exists()
+        else:
+            assert dentro.get((item.pessoa_id, dia))
+        dentro[(item.pessoa_id, dia)] = item.sentido == "ENTRADA"
+    assert 0 < lotacao.pico(mutirao)[0] <= mutirao.lotacao
+    assert 0 < lotacao.presentes(mutirao) <= mutirao.lotacao  # ao meio-dia ainda tem gente no evento
     # Cada ação na auditoria (RF-17).
     assert RegistroAuditoria.objects.filter(acao="acesso").count() == RegistroAcesso.objects.count()
+    assert RegistroAuditoria.objects.filter(acao__in=("entrada", "saida")).count() == movimentos.count()
 
 
 def test_telas_abrem_com_o_mutirao_de_teste(client, admin_user, meio_dia):

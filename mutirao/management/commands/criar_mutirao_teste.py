@@ -39,6 +39,9 @@ class Command(BaseCommand):
         escrever(f"  {m.postos.count()} postos · {resumo.pessoas} pessoas ({resumo.com_foto} com foto de teste) · "
                  f"{resumo.passagens} passagens · {resumo.refeicoes} refeições · {resumo.pecas} peças de roupa · "
                  f"{resumo.atendimentos} atendimentos")
+        lotado = f" · {resumo.sem_vaga} chegaram com o evento lotado" if resumo.sem_vaga else ""
+        escrever(f"  Lotação de {m.lotacao} pessoas ao mesmo tempo · {resumo.entradas} entradas e "
+                 f"{resumo.saidas} saídas pelo portão{lotado}")
         escrever("")
         escrever("Usuários da equipe, um por perfil:")
         for login, perfil, criado in resumo.usuarios:

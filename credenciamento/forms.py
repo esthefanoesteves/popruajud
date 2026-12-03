@@ -4,23 +4,15 @@ from django.utils import timezone
 from acesso.models import TipoServico
 from mutirao.models import Mutirao
 
-from .models import Pessoa, Prioridade
+from .models import UF, Pessoa, Prioridade
 
 TAMANHO_MAXIMO_FOTO = 12 * 1024 * 1024
 
 
 class CredenciamentoForm(forms.ModelForm):
-    """RF-03 a RF-07. RNF-10: só o nome é obrigatório."""
+    """RF-03, RF-05 a RF-07. Obrigatórios: o nome e a foto do rosto."""
 
-    consentimento = forms.TypedChoiceField(
-        label="A pessoa aceita tirar a foto para o reconhecimento facial?",
-        choices=[("sim", "Sim, aceita a foto"), ("nao", "Não aceita")],
-        coerce=lambda valor: valor == "sim",
-        widget=forms.RadioSelect,
-        help_text="Explique que a foto serve só para reconhecer a pessoa nos postos deste mutirão "
-        "e que ela é apagada quando o mutirão termina. Sem foto, ela entra pelo QR da credencial.",
-    )
-    foto = forms.FileField(label="Foto do rosto", required=False)
+    foto = forms.FileField(label="Foto do rosto", error_messages={"required": "Tire a foto do rosto da pessoa."})
     aceitar_parecida = forms.BooleanField(
         label="Conferi os documentos: é outra pessoa, pode credenciar.", required=False
     )
@@ -28,27 +20,39 @@ class CredenciamentoForm(forms.ModelForm):
     class Meta:
         model = Pessoa
         fields = [
-            "mutirao", "nome", "nome_social", "data_nascimento", "documento",
+            "mutirao", "nome", "nome_social", "apelido", "data_nascimento", "documento",
+            "nome_mae", "nome_pai", "cidade_nascimento", "uf_nascimento",
             "prioridade", "servicos_desejados",
         ]
         labels = {
             "mutirao": "Mutirão",
             "nome": "Nome",
             "nome_social": "Nome social",
+            "apelido": "Apelido",
             "data_nascimento": "Data de nascimento",
             "documento": "Documento",
+            "nome_mae": "Nome da mãe",
+            "nome_pai": "Nome do pai",
+            "cidade_nascimento": "Cidade onde nasceu",
+            "uf_nascimento": "Estado onde nasceu",
             "prioridade": "Atendimento prioritário",
             "servicos_desejados": "Serviços que a pessoa procura",
         }
         help_texts = {
             "nome_social": "Se a pessoa usa outro nome, ele aparece nas telas e na credencial.",
+            "apelido": "Como a pessoa é conhecida.",
             "data_nascimento": "Só se a pessoa souber.",
             "documento": "Só se a pessoa tiver: RG, CPF ou outro.",
+            "cidade_nascimento": "Se nasceu fora do Brasil, escreva a cidade e o país.",
         }
         widgets = {
             "nome": forms.TextInput(attrs={"autocomplete": "off", "autofocus": True}),
             "nome_social": forms.TextInput(attrs={"autocomplete": "off"}),
+            "apelido": forms.TextInput(attrs={"autocomplete": "off"}),
             "documento": forms.TextInput(attrs={"autocomplete": "off"}),
+            "nome_mae": forms.TextInput(attrs={"autocomplete": "off"}),
+            "nome_pai": forms.TextInput(attrs={"autocomplete": "off"}),
+            "cidade_nascimento": forms.TextInput(attrs={"autocomplete": "off"}),
             "data_nascimento": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             "prioridade": forms.RadioSelect,
             "servicos_desejados": forms.CheckboxSelectMultiple,
@@ -64,6 +68,7 @@ class CredenciamentoForm(forms.ModelForm):
             campo.initial = abertos[0].pk
             campo.widget = forms.HiddenInput()
         self.fields["prioridade"].choices = [("", "Nenhuma"), *Prioridade.choices]
+        self.fields["uf_nascimento"].choices = [("", "Não sabe"), *UF.choices]
         self.fields["servicos_desejados"].queryset = TipoServico.objects.all()
 
     def clean_data_nascimento(self):
@@ -77,9 +82,3 @@ class CredenciamentoForm(forms.ModelForm):
         if foto and foto.size > TAMANHO_MAXIMO_FOTO:
             raise forms.ValidationError("A foto passou de 12 MB. Tire outra.")
         return foto
-
-    def clean(self):
-        dados = super().clean()
-        if dados.get("consentimento") is True and not dados.get("foto"):
-            self.add_error("foto", "Tire a foto do rosto ou marque que a pessoa não aceita.")
-        return dados

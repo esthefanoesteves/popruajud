@@ -1,6 +1,6 @@
 # PopRuaJud · Controle de Acesso
 
-Credenciamento com reconhecimento facial pelo celular para liberar o acesso aos setores e controlar as entregas de alimentos e roupas nos mutirões Pop Rua Jud do TRF3 e da PRR3.
+Credenciamento com reconhecimento facial pelo celular para controlar a lotação do evento, liberar o acesso aos setores e controlar as entregas de alimentos e roupas nos mutirões Pop Rua Jud do TRF3 e da PRR3.
 
 Trabalho de Laboratório de Engenharia de Software (IES301), FATEC-SP, 2026.2. Autor: Esthefano Guimarães Esteves.
 
@@ -106,8 +106,9 @@ python manage.py criar_mutirao_teste
 ```
 
 O comando cria:
-- os postos de Serviços, Alimentação e Roupas, as instituições e os tipos de serviço;
-- 48 pessoas, com credenciamentos, passagens, refeições, roupas e atendimentos de ontem e de hoje até agora;
+- os postos de Entrada e saída (Portão), Serviços, Alimentação e Roupas, as instituições e os tipos de serviço;
+- 48 pessoas, todas com foto de teste e parte delas com apelido, nome da mãe e do pai e cidade onde nasceu, com credenciamentos, entradas e saídas, passagens, refeições, roupas e atendimentos de ontem e de hoje até agora;
+- lotação de 36 pessoas ao mesmo tempo (três quartos do total), respeitada: quem chega com o evento lotado não entra;
 - duas conferências esperando o operador e um café quase no fim, para o painel avisar;
 - um usuário da equipe por perfil (`coordenacao.teste`, `credenciador.teste`, `operador.teste` e `operadora.teste`), com a senha mostrada no fim.
 
@@ -117,15 +118,15 @@ Tudo é inventado. As "fotos" são desenhos com as iniciais e os modelos faciais
 
 ## Áreas de acesso
 
-A página inicial (`/`) reúne os atalhos de cada perfil: Coordenação, Credenciamento, Serviços, Alimentos, Roupas e Relatório e auditoria. Quem ainda não entrou vê todas as áreas e faz login ao abrir uma delas. Depois do login, cada pessoa vê só os atalhos que as permissões dela liberam; o mesmo quadro aparece no início do painel. Os atalhos ficam em `portal/acessos.py`.
+A página inicial (`/`) reúne os atalhos de cada perfil: Coordenação, Credenciamento, Entrada e saída, Serviços, Alimentos, Roupas e Relatório e auditoria. Quem ainda não entrou vê todas as áreas e faz login ao abrir uma delas. Depois do login, cada pessoa vê só os atalhos que as permissões dela liberam; o mesmo quadro aparece no início do painel. Os atalhos ficam em `portal/acessos.py`.
 
-Os três perfis já vêm com as permissões certas (migração `portal/0001_permissoes_dos_perfis`):
+Os três perfis já vêm com as permissões certas (migrações `portal/0001_permissoes_dos_perfis` e `portal/0002_entrada_e_saida`):
 
 | Perfil | Pode |
 |---|---|
-| Coordenação | Painel em tempo real, relatório, encerrar o mutirão, cadastrar mutirões, postos, cotas, instituições e serviços, ver a auditoria e os envios para a nuvem, e também usar os postos |
+| Coordenação | Painel em tempo real, relatório, encerrar o mutirão, cadastrar mutirões (com a lotação), postos, cotas, instituições e serviços, corrigir dados das pessoas, ver a auditoria e os envios para a nuvem, e também usar os postos |
 | Credenciador | Credenciar pessoas e imprimir credenciais |
-| Operador de posto | Identificar a pessoa, decidir a conferência e registrar refeições, roupas, atendimentos, refeições recebidas e doações |
+| Operador de posto | Identificar a pessoa, decidir a conferência e registrar entradas e saídas do evento, refeições, roupas, atendimentos, refeições recebidas e doações |
 
 Para cadastrar alguém da equipe, o administrador (superusuário) abre **Usuários** no painel, cria o usuário e o coloca em um perfil, em **Grupos**. Ao salvar, o usuário é marcado como **membro da equipe** e já pode entrar. Para tirar alguém, desmarque **Ativo**. Contas e perfis ficam só com o administrador, porque quem pode alterar usuários consegue se dar qualquer permissão.
 
@@ -133,23 +134,24 @@ Para cadastrar alguém da equipe, o administrador (superusuário) abre **Usuári
 
 Todas as telas são feitas para o celular e funcionam também no computador.
 
-- **Credenciamento** (`/credenciamento/novo/`): nome (o único dado obrigatório), nome social, nascimento e documento se a pessoa tiver, prioridade, consentimento da foto e triagem dos serviços. Se a pessoa aceita, o credenciador tira a foto do rosto. Antes de gravar, o sistema procura um rosto parecido no mesmo mutirão para não criar duas credenciais da mesma pessoa. Depois abre a ficha com a credencial.
+- **Credenciamento** (`/credenciamento/novo/`): o nome e a foto do rosto são obrigatórios. Se a pessoa souber ou tiver: nome social, apelido, nascimento, documento, prioridade e triagem dos serviços. Para identificar quem não tem documento, há também nome da mãe, nome do pai e cidade e estado onde nasceu (ou o país, para quem nasceu fora do Brasil). Antes de gravar, o sistema procura um rosto parecido no mesmo mutirão para não criar duas credenciais da mesma pessoa. Depois abre a ficha com a credencial. Credenciar é só por esta tela: o painel administrativo corrige dados, mas não cria pessoa sem foto.
 - **Credencial com QR** (RF-06): tamanho de cartão de crédito, com número, nome (o social, se houver), prioridade e um QR que leva só um código aleatório, nunca dados pessoais. Imprima uma de cada vez pela ficha ou em lote, por faixa de números, em `/credenciamento/credenciais/`: são 8 por folha A4, com linha pontilhada para recortar.
 - **Postos** (`/posto/`): o operador escolhe o posto uma vez e deixa a tela aberta. Para cada pessoa:
-  - **Rosto**: tira a foto. Acima do limiar, libera. Abaixo, mostra a pessoa mais parecida para o operador conferir com a foto de referência (RD-04).
+  - **Rosto**: tira a foto. Acima do limiar, libera. Abaixo, mostra a pessoa mais parecida para o operador conferir com a foto de referência e com o apelido, o nome da mãe e onde nasceu, para perguntar à pessoa (RD-04).
   - **QR**: fotografa o QR da credencial e libera.
   - **Número da credencial**: sempre passa pela conferência, porque qualquer um pode dizer um número.
 
   Liberada a pessoa, a tela mostra o que vale para o setor:
+  - **Entrada e saída** (controle de lotação): registra a entrada ou a saída da pessoa no evento. Quem já entrou só pode sair, e quem não entrou só pode entrar. A tela mostra quantas pessoas estão no evento e quantas vagas restam; com a lotação do mutirão atingida, a entrada fica bloqueada até alguém sair. A conta recomeça a cada dia.
   - **Alimentos**: café e almoço dentro da cota do dia. A segunda retirada é bloqueada e mostra a hora da primeira.
   - **Roupas**: peças do estoque doado dentro da cota da pessoa.
   - **Serviços**: atendimento por instituição e tipo de serviço, com os serviços que ela pediu na triagem.
 - **Coordenação** (`/mutirao/`):
-  - **Painel em tempo real** (RF-15): pessoas credenciadas, passagens, atendimentos, refeições, roupas, conferências pendentes, estoque e últimas passagens, por dia. Atualiza sozinho a cada 15 segundos e pausa depois de 14 minutos sem uso, para a sessão de 15 minutos continuar valendo.
-  - **Relatório final** (RF-16): público, acesso aos setores, serviços, alimentação, roupas e proteção dos dados, com planilha CSV e versão para imprimir ou salvar em PDF.
-  - **Encerrar o mutirão** (RF-18): para o credenciamento e os postos e apaga de vez as fotos e os modelos faciais. Os números continuam para o relatório e a auditoria.
+  - **Painel em tempo real** (RF-15): quantas pessoas estão no evento agora, de quantas cabem, com aviso de quase lotado e de lotado, entradas e saídas do dia, pessoas credenciadas, passagens, atendimentos, refeições, roupas, conferências pendentes, estoque e últimas passagens, por dia. Atualiza sozinho a cada 15 segundos e pausa depois de 14 minutos sem uso, para a sessão de 15 minutos continuar valendo.
+  - **Relatório final** (RF-16): público, acesso aos setores (com lotação, entradas, saídas e o maior número de pessoas ao mesmo tempo), serviços, alimentação, roupas e segurança dos dados, com planilha CSV e versão para imprimir ou salvar em PDF.
+  - **Encerrar o mutirão**: para o credenciamento e os postos. Pessoas, fotos, modelos faciais, registros e auditoria continuam guardados para os próximos anos.
 
-A câmera abre pelo próprio campo de foto da página (o app de câmera do celular), sem pedir permissão ao navegador, então funciona em HTTP e em HTTPS. O celular reduz a foto para até 1280 px antes de enviar; o servidor guarda a referência com no máximo 640 px, em JPEG e sem metadados. Sem os modelos `.onnx`, o posto avisa e segue pelo QR e pelo número.
+No celular, a câmera abre pelo próprio campo de foto da página (o app de câmera), sem pedir permissão ao navegador, então funciona em HTTP e em HTTPS. No computador, o clique no campo de foto abre uma janela com a webcam na própria página, com "Tirar foto", "Cancelar" e "Escolher um arquivo". O navegador pede permissão na primeira vez e só libera a webcam em HTTPS ou em `localhost`: no computador do servidor, `http://localhost:8000` funciona; de outro computador da rede, só pelo proxy HTTPS descrito abaixo. Sem webcam ou sem essa liberação, o campo abre a escolha de arquivo, como antes. O celular reduz a foto para até 1280 px antes de enviar; o servidor guarda a referência com no máximo 640 px, em JPEG e sem metadados. Sem os modelos `.onnx`, o posto avisa e segue pelo QR e pelo número.
 
 ## Servidor do mutirão sem internet
 
@@ -187,15 +189,15 @@ python manage.py sincronizar --a-cada 300  # tenta de 5 em 5 minutos até Ctrl+C
 python manage.py sincronizar --tudo      # reenvia tudo (por exemplo, se a nuvem foi reinstalada)
 ```
 
-Cada envio leva só os registros novos ou alterados desde o último envio confirmado. Se a conexão cair no meio, o próximo continua de onde parou, e reenviar não duplica nada na nuvem. Vão mutirões, postos, pessoas, passagens, atendimentos, entregas, recebimentos, doações e a auditoria. Usuários vão só com o nome de usuário e o nome; na nuvem viram contas inativas, sem senha. **Fotos e modelos faciais nunca saem do servidor do mutirão.** Exclusões não são enviadas. O histórico fica no painel, em **Envios para a nuvem**.
+Cada envio leva só os registros novos ou alterados desde o último envio confirmado. Se a conexão cair no meio, o próximo continua de onde parou, e reenviar não duplica nada na nuvem. Vão mutirões, postos, pessoas, passagens, entradas e saídas, atendimentos, entregas, recebimentos, doações e a auditoria. Usuários vão só com o nome de usuário e o nome; na nuvem viram contas inativas, sem senha. Fotos e modelos faciais não vão no envio: ficam guardados, cifrados, no servidor do mutirão. Exclusões não são enviadas. O histórico fica no painel, em **Envios para a nuvem**.
 
 ## Onde está cada requisito
 
 | Pasta | Setor | Requisitos |
 |---|---|---|
-| `mutirao/` | Gestão do mutirão: evento, postos, cotas, perfis, painel, relatório e encerramento | RF-01, RF-02, RF-15, RF-16, RF-18 |
-| `credenciamento/` | Credenciamento: dados mínimos, consentimento, foto, credencial com QR, triagem | RF-03 a RF-07, RD-01, RD-02, RD-05, RD-06, RNF-10 |
-| `acesso/` | Reconhecimento facial, telas dos postos, conferência, atendimentos | RF-08, RF-09, RF-14, RD-03, RD-04, RNF-09 |
+| `mutirao/` | Gestão do mutirão: evento, lotação, postos, cotas, perfis, painel, relatório e encerramento | RF-01, RF-02, RF-15, RF-16 |
+| `credenciamento/` | Credenciamento: dados da pessoa e para identificar quem não tem documento, foto obrigatória, credencial com QR, triagem | RF-03, RF-05 a RF-07, RD-01, RD-05, RD-06, RNF-10 |
+| `acesso/` | Reconhecimento facial, telas dos postos, conferência, entrada e saída com controle de lotação, atendimentos | RF-08, RF-09, RF-14, RF-20, RD-03, RD-04, RNF-09 |
 | `entregas/` | Alimentos e roupas: cotas, bloqueio da 2ª retirada, estoque | RF-10 a RF-13 |
 | `auditoria/` | Trilha de auditoria somente de inclusão | RF-17, RNF-12 |
 | `sincronizacao/` | Envio do servidor do mutirão para a nuvem | RNF-04 |
@@ -207,17 +209,18 @@ Cada envio leva só os registros novos ou alterados desde o último envio confir
 
 Todas as etapas do cronograma (item 3.b) estão prontas:
 
-- credenciamento com consentimento, foto e triagem;
+- credenciamento com foto obrigatória, dados para identificar quem não tem documento e triagem;
 - credencial com QR para impressão;
 - telas dos postos com rosto, QR e número;
+- entrada e saída do evento com controle de lotação;
 - entregas com cotas;
 - painel em tempo real e relatório final;
-- eliminação dos dados faciais ao encerrar;
+- encerramento do mutirão, com fotos e dados guardados para os próximos anos;
 - operação sem internet com sincronização;
 - permissões dos perfis.
 
 O formato oficial do relatório do CNJ não está nos documentos do projeto. O relatório final traz os números consolidados e a planilha CSV, que serve para preencher o formulário oficial quando ele for definido.
 
-## Privacidade
+## Segurança dos dados
 
-Fotos, modelos faciais, o arquivo `.env` e os modelos `.onnx` nunca entram no repositório. O reconhecimento facial só compara o rosto com pessoas credenciadas que consentiram (RD-02, RD-03) e, abaixo do limiar, o operador decide (RD-04). Quem recusa a foto entra pelo QR da credencial. As fotos e os modelos faciais são apagados ao encerrar o mutirão e nunca vão para a nuvem.
+Fotos, modelos faciais, o arquivo `.env` e os modelos `.onnx` nunca entram no repositório. A foto do rosto é obrigatória no credenciamento e fica guardada, com o modelo facial, cifrada em AES-256 (RNF-08), de um ano para o outro. O reconhecimento facial compara o rosto com as pessoas credenciadas (RD-03) e, abaixo do limiar, o operador decide (RD-04). Quem não for reconhecido entra pelo QR da credencial ou pelo número.

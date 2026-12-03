@@ -17,18 +17,20 @@
       {% if pessoa.prioridade %}<li class="pj-selo pj-selo--ouro">{{ pessoa.get_prioridade_display }}</li>{% endif %}
       {% if pessoa.tem_dados_faciais %}
         <li class="pj-selo pj-selo--ok">Reconhecimento facial ativo</li>
-      {% elif pessoa.consentiu_foto is False %}
-        <li class="pj-selo">Sem foto: entra pelo QR da credencial</li>
       {% else %}
-        <li class="pj-selo">Sem foto</li>
+        <li class="pj-selo">Sem foto: entra pelo QR da credencial</li>
       {% endif %}
       {% if pessoa.nome_social %}<li class="pj-selo">Usa nome social</li>{% endif %}
     </ul>
     <dl class="pj-dados">
       <div><dt>Nome</dt><dd>{{ pessoa.nome }}</dd></div>
       {% if pessoa.nome_social %}<div><dt>Nome social</dt><dd>{{ pessoa.nome_social }}</dd></div>{% endif %}
+      {% if pessoa.apelido %}<div><dt>Apelido</dt><dd>{{ pessoa.apelido }}</dd></div>{% endif %}
       <div><dt>Nascimento</dt><dd>{{ pessoa.data_nascimento|date:"d/m/Y"|default:"Não informado" }}</dd></div>
       <div><dt>Documento</dt><dd>{{ pessoa.documento|default:"Não informado" }}</dd></div>
+      <div><dt>Mãe</dt><dd>{{ pessoa.nome_mae|default:"Não informado" }}</dd></div>
+      {% if pessoa.nome_pai %}<div><dt>Pai</dt><dd>{{ pessoa.nome_pai }}</dd></div>{% endif %}
+      <div><dt>Onde nasceu</dt><dd>{{ pessoa.naturalidade|default:"Não informado" }}</dd></div>
       <div><dt>Serviços procurados</dt><dd>{% for servico in pessoa.servicos_desejados.all %}{{ servico }}{% if not forloop.last %}, {% endif %}{% empty %}Nenhum{% endfor %}</dd></div>
     </dl>
   </section>

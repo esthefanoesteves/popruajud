@@ -1,5 +1,6 @@
-"""Telas do posto no celular: identificar a pessoa (RF-08, RF-14) e registrar
-o que ela recebe em Serviços (RF-09), Alimentos (RF-10) e Roupas (RF-12)."""
+"""Telas do posto no celular: identificar a pessoa (RF-08, RF-14), registrar a
+entrada e a saída do evento dentro da lotação e o que ela recebe em Serviços
+(RF-09), Alimentos (RF-10) e Roupas (RF-12)."""
 
 from functools import wraps
 
@@ -23,10 +24,10 @@ from entregas.regras import (
 )
 from mutirao.models import Posto, Setor
 
-from . import servicos
+from . import lotacao, servicos
 from .face import FaceNaoEncontrada, ModelosAusentes
 from .forms import AtendimentoForm, RoupaForm
-from .models import Atendimento, RegistroAcesso, Resultado
+from .models import Atendimento, RegistroAcesso, Resultado, Sentido
 
 TAMANHO_MAXIMO_FOTO = 12 * 1024 * 1024
 
@@ -89,7 +90,9 @@ def posto(request, pk):
         "recentes": RegistroAcesso.objects.filter(posto=posto).select_related("pessoa")[:6],
     }
     hoje = timezone.localdate()
-    if posto.setor == Setor.ALIMENTOS:
+    if posto.setor == Setor.ENTRADA:
+        contexto["lotacao"] = lotacao.lotacao(posto.mutirao)
+    elif posto.setor == Setor.ALIMENTOS:
         contexto["estoque"] = [
             (tipo.label, saldo_refeicoes(posto.mutirao, tipo, hoje)) for tipo in TipoRefeicao
         ]
@@ -145,7 +148,7 @@ def registro(request, pk, rid):
         "posto": posto,
         "registro": registro,
         "pessoa": pessoa,
-        "tem_foto": pessoa.consentiu_foto is True and pessoa.tem_dados_faciais,
+        "tem_foto": pessoa.tem_dados_faciais,
         "conferir": registro.resultado == Resultado.CONFERENCIA and not registro.decisao_operador,
     }
     if registro.liberado:
@@ -156,6 +159,13 @@ def registro(request, pk, rid):
 def _painel_do_setor(posto, pessoa) -> dict:
     hoje = timezone.localdate()
     mutirao = pessoa.mutirao
+    if posto.setor == Setor.ENTRADA:
+        desde = lotacao.entrou_as(pessoa)
+        return {"portaria": {
+            "dentro": desde is not None,
+            "desde": _hora(desde) if desde else None,
+            "lotacao": lotacao.lotacao(mutirao),
+        }}
     if posto.setor == Setor.ALIMENTOS:
         refeicoes = []
         for tipo in TipoRefeicao:
@@ -207,10 +217,10 @@ def decidir(request, pk, rid):
 @login_required
 @permission_required("acesso.add_registroacesso", raise_exception=True)
 def foto(request, pk, rid):
-    """Foto de referência para o operador conferir. Só de quem consentiu (RD-02)."""
+    """Foto de referência para o operador conferir."""
     posto = _posto_aberto(pk)
     registro = _registro(posto, rid)
-    dados = DadosFaciais.objects.filter(pessoa=registro.pessoa, pessoa__consentiu_foto=True).first()
+    dados = DadosFaciais.objects.filter(pessoa=registro.pessoa).first()
     if dados is None:
         raise Http404("Sem foto.")
     conteudo = dados.obter_foto()
@@ -225,9 +235,33 @@ def _liberado_no_setor(request, posto, registro, setor) -> bool:
         messages.error(request, "Esta ação não é deste posto.")
         return False
     if not registro.liberado:
-        messages.error(request, "Confira a pessoa antes de registrar a entrega.")
+        messages.error(request, "Confira a pessoa antes de registrar.")
         return False
     return True
+
+
+@_so_post
+@login_required
+@permission_required("acesso.add_movimento", raise_exception=True)
+def movimento(request, pk, rid):
+    """Entrada ou saída do evento. Com a lotação atingida, a entrada é recusada."""
+    posto = _posto_aberto(pk)
+    registro = _registro(posto, rid)
+    sentido = request.POST.get("sentido")
+    if not (_liberado_no_setor(request, posto, registro, Setor.ENTRADA) and sentido in Sentido.values):
+        return redirect("posto:registro", pk=posto.pk, rid=registro.pk)
+    registrar_movimento = lotacao.registrar_entrada if sentido == Sentido.ENTRADA else lotacao.registrar_saida
+    try:
+        registrar_movimento(registro.pessoa, posto, request.user)
+    except (lotacao.EventoLotado, lotacao.MovimentoInvalido) as erro:
+        messages.error(request, str(erro))
+        return redirect("posto:registro", pk=posto.pk, rid=registro.pk)
+    agora = lotacao.lotacao(posto.mutirao)
+    no_evento = f"{agora.dentro} de {agora.limite}" if agora.limite else str(agora.dentro)
+    messages.success(
+        request, f"{Sentido(sentido).label} registrada: {registro.pessoa.nome_exibicao}. No evento agora: {no_evento}."
+    )
+    return redirect("posto:posto", pk=posto.pk)
 
 
 @_so_post

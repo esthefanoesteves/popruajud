@@ -8,7 +8,7 @@
 <div class="pj-pagina-topo">
   <p class="pj-sobretitulo">Credenciamento</p>
   <h1>Credenciar pessoa</h1>
-  <p class="pj-subtitulo">Só o nome é obrigatório. A pessoa pode não saber ou não ter os outros dados.</p>
+  <p class="pj-subtitulo">O nome e a foto do rosto são obrigatórios. A pessoa pode não saber ou não ter os outros dados.</p>
 </div>
 
 {% if parecida %}
@@ -33,6 +33,7 @@
     {% if not form.mutirao.is_hidden %}{% include "portal/_campo.html" with campo=form.mutirao %}{% endif %}
     {% include "portal/_campo.html" with campo=form.nome %}
     {% include "portal/_campo.html" with campo=form.nome_social %}
+    {% include "portal/_campo.html" with campo=form.apelido %}
     <div class="pj-campos-lado">
       {% include "portal/_campo.html" with campo=form.data_nascimento %}
       {% include "portal/_campo.html" with campo=form.documento %}
@@ -41,10 +42,20 @@
   </section>
 
   <section class="pj-cartao">
-    <h2 class="pj-cartao-titulo">Consentimento e foto</h2>
-    {% include "portal/_campo.html" with campo=form.consentimento %}
-    <div class="pj-campo{% if form.foto.errors %} pj-campo--erro{% endif %}" data-foto>
-      <span class="pj-rotulo">Foto do rosto</span>
+    <h2 class="pj-cartao-titulo">Filiação e origem</h2>
+    <p class="pj-ajuda">Ajudam a identificar quem não tem documento. Preencha o que a pessoa souber.</p>
+    {% include "portal/_campo.html" with campo=form.nome_mae %}
+    {% include "portal/_campo.html" with campo=form.nome_pai %}
+    <div class="pj-campos-lado">
+      {% include "portal/_campo.html" with campo=form.cidade_nascimento %}
+      {% include "portal/_campo.html" with campo=form.uf_nascimento %}
+    </div>
+  </section>
+
+  <section class="pj-cartao">
+    <h2 class="pj-cartao-titulo">Foto</h2>
+    <div class="pj-campo{% if form.foto.errors %} pj-campo--erro{% endif %}">
+      <span class="pj-rotulo">Foto do rosto <span class="pj-obrigatorio">obrigatório</span></span>
       <label class="pj-camera">
         <input type="file" name="foto" accept="image/*" capture="environment" data-reduzir>
         <img class="pj-camera-previa" alt="" hidden data-previa>

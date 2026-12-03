@@ -10,7 +10,10 @@ from datetime import date, timedelta
 
 from django.db.models import Count, Q, Sum
 
-from acesso.models import Atendimento, Metodo, RegistroAcesso, Resultado
+from django.utils import timezone
+
+from acesso import lotacao
+from acesso.models import Atendimento, Metodo, Movimento, RegistroAcesso, Resultado, Sentido
 from credenciamento.models import DadosFaciais, Pessoa, Prioridade
 from entregas.models import DoacaoRoupa, EntregaRefeicao, EntregaRoupa, RecebimentoRefeicao, TipoRefeicao
 
@@ -72,7 +75,9 @@ def painel(mutirao, dia: date | None) -> dict:
     refeicoes = EntregaRefeicao.objects.filter(pessoa__mutirao=mutirao)
     recebidas = RecebimentoRefeicao.objects.filter(mutirao=mutirao)
     roupas = EntregaRoupa.objects.filter(pessoa__mutirao=mutirao)
+    movimentos = Movimento.objects.filter(posto__mutirao=mutirao)
     if dia:
+        movimentos = movimentos.filter(registrado_em__date=dia)
         acessos = acessos.filter(registrado_em__date=dia)
         atendimentos = atendimentos.filter(registrado_em__date=dia)
         refeicoes = refeicoes.filter(data=dia)
@@ -102,7 +107,13 @@ def painel(mutirao, dia: date | None) -> dict:
         )
     )
 
+    # Quem está no evento agora só faz sentido no dia de hoje, com o mutirão aberto.
+    ao_vivo = mutirao.aberto and dia == timezone.localdate()
+
     return {
+        "lotacao": lotacao.lotacao(mutirao) if ao_vivo else None,
+        "entradas": movimentos.filter(sentido=Sentido.ENTRADA).count(),
+        "saidas": movimentos.filter(sentido=Sentido.SAIDA).count(),
         "credenciadas": pessoas.count(),
         "credenciadas_no_dia": pessoas.filter(credenciado_em__date=dia).count() if dia else None,
         "acessos": acessos.count(),
@@ -135,9 +146,7 @@ def relatorio(mutirao) -> dict:
         "credenciadas": pessoas.count(),
         "com_nome_social": pessoas.exclude(nome_social="").count(),
         "com_documento": pessoas.exclude(documento="").count(),
-        "consentiram_foto": pessoas.filter(consentiu_foto=True).count(),
-        "recusaram_foto": pessoas.filter(consentiu_foto=False).count(),
-        "dados_faciais_guardados": DadosFaciais.objects.filter(pessoa__mutirao=mutirao).count(),
+        "com_foto": DadosFaciais.objects.filter(pessoa__mutirao=mutirao).count(),
         "por_prioridade": barras(
             (prioridades.get(i["prioridade"]), i["n"])
             for i in pessoas.exclude(prioridade="").values("prioridade").annotate(n=Count("id"))
@@ -150,7 +159,14 @@ def relatorio(mutirao) -> dict:
     por_setor = acessos.values("posto__setor").annotate(
         n=Count("id"), pessoas=Count("pessoa", distinct=True)
     )
+    movimentos = Movimento.objects.filter(posto__mutirao=mutirao)
+    maior, quando = lotacao.pico(mutirao)
     acesso = {
+        "entradas": movimentos.filter(sentido=Sentido.ENTRADA).count(),
+        "saidas": movimentos.filter(sentido=Sentido.SAIDA).count(),
+        "pico": maior,
+        "pico_em": timezone.localtime(quando) if quando else None,
+        "lotacao": mutirao.lotacao,
         "total": acessos.count(),
         "por_setor": [
             (setores.get(i["posto__setor"]), i["n"], i["pessoas"]) for i in por_setor.order_by("-n")
@@ -248,12 +264,17 @@ def linhas_csv(mutirao, dados: dict):
     yield ("Público", "Pessoas credenciadas", p["credenciadas"])
     yield ("Público", "Com nome social", p["com_nome_social"])
     yield ("Público", "Com documento", p["com_documento"])
-    yield ("Público", "Aceitaram a foto", p["consentiram_foto"])
-    yield ("Público", "Recusaram a foto", p["recusaram_foto"])
+    yield ("Público", "Com foto do rosto", p["com_foto"])
     for item in p["por_prioridade"]:
         yield ("Público por prioridade", item["rotulo"], item["valor"])
     for dia, total in p["por_dia"]:
         yield ("Credenciamento por dia", f"{dia:%d/%m/%Y}", total)
+    yield ("Entrada e saída", "Lotação máxima", a["lotacao"] if a["lotacao"] is not None else "sem limite")
+    yield ("Entrada e saída", "Entradas no evento", a["entradas"])
+    yield ("Entrada e saída", "Saídas do evento", a["saidas"])
+    yield ("Entrada e saída", "Maior número de pessoas ao mesmo tempo", a["pico"])
+    if a["pico_em"]:
+        yield ("Entrada e saída", "Quando foi o maior número", f"{a['pico_em']:%d/%m/%Y %H:%M}")
     yield ("Acessos", "Total de passagens pelos postos", a["total"])
     for setor, passagens, pessoas in a["por_setor"]:
         yield ("Acessos por setor", f"{setor}: passagens", passagens)

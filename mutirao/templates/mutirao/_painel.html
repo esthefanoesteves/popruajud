@@ -5,11 +5,38 @@
 </p>
 
 <section class="pj-kpis" aria-label="Indicadores">
-  <article class="pj-kpi pj-kpi--heroi">
+  {% if lotacao %}
+    <article class="pj-kpi pj-kpi--heroi{% if lotacao.estado != 'ok' %} pj-kpi--aviso{% endif %}">
+      <h2 class="pj-kpi-rotulo">No evento agora</h2>
+      <p class="pj-kpi-valor">{{ lotacao.dentro }}</p>
+      <p class="pj-kpi-delta">
+        {% if lotacao.limite %}de {{ lotacao.limite }} pessoa{{ lotacao.limite|pluralize }} de lotação · {{ lotacao.vagas }} vaga{{ lotacao.vagas|pluralize }}{% else %}pessoa{{ lotacao.dentro|pluralize }} · sem limite de lotação{% endif %}
+      </p>
+      {% if lotacao.limite %}
+        <div class="pj-medidor pj-medidor--{{ lotacao.classe }}" role="meter" aria-valuemin="0" aria-valuemax="{{ lotacao.limite }}" aria-valuenow="{{ lotacao.dentro }}" aria-label="No evento agora: {{ lotacao.dentro }} de {{ lotacao.limite }}">
+          <span style="width: {{ lotacao.largura|unlocalize }}%"></span>
+        </div>
+      {% endif %}
+      {% if lotacao.lotado %}
+        <p class="pj-status pj-status--critico">{% include "portal/_icone.html" with nome="alerta" %} Evento lotado: a entrada só libera quando alguém sair</p>
+      {% elif lotacao.estado == "quase" %}
+        <p class="pj-status pj-status--aviso">{% include "portal/_icone.html" with nome="alerta" %} Quase lotado</p>
+      {% endif %}
+      <p class="pj-status">{{ lotacao.entradas }} entrada{{ lotacao.entradas|pluralize }} e {{ lotacao.saidas }} saída{{ lotacao.saidas|pluralize }} hoje</p>
+    </article>
+  {% endif %}
+  <article class="pj-kpi{% if not lotacao %} pj-kpi--heroi{% endif %}">
     <h2 class="pj-kpi-rotulo">Pessoas credenciadas</h2>
     <p class="pj-kpi-valor">{{ credenciadas }}</p>
     {% if credenciadas_no_dia is not None %}<p class="pj-kpi-delta">+{{ credenciadas_no_dia }} {% if dia == hoje %}hoje{% else %}em {{ dia|date:"d/m" }}{% endif %}</p>{% endif %}
   </article>
+  {% if not lotacao %}
+    <article class="pj-kpi">
+      <h2 class="pj-kpi-rotulo">Entradas no evento</h2>
+      <p class="pj-kpi-valor">{{ entradas }}</p>
+      <p class="pj-kpi-delta">{{ saidas }} saída{{ saidas|pluralize }}</p>
+    </article>
+  {% endif %}
   <article class="pj-kpi">
     <h2 class="pj-kpi-rotulo">Passagens pelos postos</h2>
     <p class="pj-kpi-valor">{{ acessos }}</p>

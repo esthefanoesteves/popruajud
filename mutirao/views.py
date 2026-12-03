@@ -1,5 +1,5 @@
 """Telas da coordenação: mutirões, painel em tempo real (RF-15), relatório final
-(RF-16) e encerramento com eliminação dos dados faciais (RF-18)."""
+(RF-16) e encerramento do mutirão."""
 
 import csv
 from datetime import date
@@ -11,8 +11,6 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
-
-from credenciamento.models import DadosFaciais
 
 from . import indicadores
 from .models import Mutirao
@@ -116,17 +114,7 @@ def encerrar(request, pk):
         if request.POST.get("confirmo") != "sim":
             messages.error(request, "Marque a confirmação para encerrar.")
         else:
-            eliminados = encerrar_mutirao(mutirao, request.user)
-            messages.success(
-                request,
-                f"Mutirão encerrado. Dados faciais eliminados de {eliminados} pessoa{'s' if eliminados != 1 else ''}.",
-            )
+            encerrar_mutirao(mutirao, request.user)
+            messages.success(request, "Mutirão encerrado. O credenciamento e os postos pararam.")
             return redirect("mutirao:relatorio", pk=mutirao.pk)
-    return render(
-        request, "mutirao/encerrar.html",
-        {
-            "mutirao": mutirao,
-            "pessoas": mutirao.pessoas.count(),
-            "dados_faciais": DadosFaciais.objects.filter(pessoa__mutirao=mutirao).count(),
-        },
-    )
+    return render(request, "mutirao/encerrar.html", {"mutirao": mutirao, "pessoas": mutirao.pessoas.count()})

@@ -6,13 +6,14 @@ esperar um mutirão de verdade. Tudo é inventado: nomes, documentos, doadores e
 são vetores aleatórios, então uma foto real nunca confirma uma pessoa de teste:
 para testar o reconhecimento, credencie alguém de verdade, com foto.
 
-O movimento segue as regras do sistema: foto só com consentimento, uma refeição
+O movimento segue as regras do sistema: todo mundo com foto, uma refeição
 de cada tipo por dia, cota de roupas, entrega só depois da passagem liberada e
 cada ação na trilha de auditoria. Nada fica com horário depois de agora.
 """
 
 from __future__ import annotations
 
+import heapq
 import random
 import secrets
 import unicodedata
@@ -26,7 +27,17 @@ from django.contrib.auth.models import Group
 from django.db import transaction
 from django.utils import timezone
 
-from acesso.models import Atendimento, Decisao, Instituicao, Metodo, RegistroAcesso, Resultado, TipoServico
+from acesso.models import (
+    Atendimento,
+    Decisao,
+    Instituicao,
+    Metodo,
+    Movimento,
+    RegistroAcesso,
+    Resultado,
+    Sentido,
+    TipoServico,
+)
 from auditoria.models import RegistroAuditoria, registrar
 from credenciamento.models import DadosFaciais, Pessoa, Prioridade
 from entregas.models import DoacaoRoupa, EntregaRefeicao, EntregaRoupa, RecebimentoRefeicao, TipoRefeicao
@@ -47,6 +58,7 @@ EQUIPE = (
 )
 
 POSTOS = (
+    ("Portão", Setor.ENTRADA, "operador.teste"),
     ("Serviços A", Setor.SERVICOS, "operadora.teste"),
     ("Serviços B", Setor.SERVICOS, "operador.teste"),
     ("Alimentação", Setor.ALIMENTOS, "operador.teste"),
@@ -95,6 +107,14 @@ SOBRENOMES = ("Silva", "Santos", "Oliveira", "Souza", "Rodrigues", "Ferreira", "
               "Machado", "Mendes", "Freitas")
 # Nome de registro e nome social (RD-05); o último indica se o nome social é feminino.
 NOMES_SOCIAIS = (("Carlos Eduardo", "Carla", True), ("Rodrigo", "Rebeca", True), ("Mariana", "Mário", False))
+APELIDOS = ("Baiano", "Mineiro", "Professor", "Magrão", "Pezão", "Grandão", "Vô", "Tia", "Cabeça", "Doutor")
+# Onde nasceu; "EX" é outro país (a cidade leva o país junto).
+NATURALIDADES = (
+    ("São Paulo", "SP"), ("São Paulo", "SP"), ("Guarulhos", "SP"), ("Salvador", "BA"), ("Feira de Santana", "BA"),
+    ("Recife", "PE"), ("Caruaru", "PE"), ("Fortaleza", "CE"), ("Belo Horizonte", "MG"), ("Teresina", "PI"),
+    ("São Luís", "MA"), ("Maceió", "AL"), ("Campina Grande", "PB"), ("Curitiba", "PR"),
+    ("Caracas, Venezuela", "EX"), ("Porto Príncipe, Haiti", "EX"), ("Santa Cruz de la Sierra, Bolívia", "EX"),
+)
 
 # Cores de fundo das fotos de teste (BGR, tons escuros).
 CORES = ((92, 64, 51), (120, 85, 60), (110, 90, 70), (60, 110, 90), (110, 70, 100), (130, 80, 80))
@@ -111,10 +131,27 @@ class Resumo:
     senha: str | None = None
     pessoas: int = 0
     com_foto: int = 0
+    entradas: int = 0
+    saidas: int = 0
+    sem_vaga: int = 0  # chegaram com o evento lotado e não entraram
     passagens: int = 0
     refeicoes: int = 0
     pecas: int = 0
     atendimentos: int = 0
+
+
+@dataclass
+class _Dia:
+    """O dia de uma pessoa no mutirão: chegada, o que faz em cada posto e saída."""
+
+    pessoa: Pessoa
+    dia: date
+    entrada: datetime
+    saida: datetime | None = None
+    cafe: datetime | None = None
+    servicos: tuple[str, datetime] | None = None  # (posto, hora)
+    almoco: datetime | None = None
+    roupas: datetime | None = None
 
 
 def criar_mutirao_de_teste(
@@ -191,6 +228,7 @@ class _Gerador:
         self.mutirao = Mutirao.objects.create(
             nome=nome, local=LOCAL, data_inicio=inicio, data_fim=fim, hora_abertura=ABERTURA,
             hora_encerramento=ENCERRAMENTO, cota_cafe_dia=1, cota_almoco_dia=1, cota_roupas_pessoa=COTA_ROUPAS,
+            lotacao=max(10, quantidade * 3 // 4),
         )
         self.resumo = Resumo(self.mutirao)
         self.dias = [inicio + timedelta(days=i) for i in range((self.hoje - inicio).days + 1)]
@@ -206,9 +244,11 @@ class _Gerador:
             self.servicos.append((instituicao, tipo))
         self.doacoes()
         self.credenciar(quantidade)
-        for pessoa, dias in self.presencas.items():
-            for dia, chegada in dias:
-                self.dia_da_pessoa(pessoa, dia, chegada)
+        planos = [
+            self.planejar(pessoa, dia, chegada) for pessoa, dias in self.presencas.items() for dia, chegada in dias
+        ]
+        for plano in self.admitidos(planos):
+            self.dia_da_pessoa(plano)
         self.casos_para_conferir()
         self.recebimentos()
         registrar(None, "dados_de_teste", self.mutirao, pessoas=self.resumo.pessoas)
@@ -305,58 +345,112 @@ class _Gerador:
             prioridade = Prioridade.CRIANCA_COLO
         elif sorteio > 0.93:
             prioridade = Prioridade.DEFICIENCIA
-        consentiu = rng.random() < 0.65
+        # Quem não tem documento é identificado pela filiação e por onde nasceu, se souber.
+        mae = f"{rng.choice(NOMES_F)} {rng.choice(SOBRENOMES)} {meio}" if rng.random() < 0.7 else ""
+        pai = f"{rng.choice(NOMES_M)} {rng.choice(SOBRENOMES)} {ultimo}" if rng.random() < 0.4 else ""
+        cidade, uf = rng.choice(NATURALIDADES) if rng.random() < 0.65 else ("", "")
         pessoa = Pessoa(
-            mutirao=self.mutirao, nome=nome, nome_social=nome_social, data_nascimento=nascimento,
-            documento=f"RG TESTE-{indice + 1:04d}" if rng.random() < 0.55 else "", prioridade=prioridade,
-            consentiu_foto=consentiu, consentimento_em=chegada, credenciado_por=credenciador,
+            mutirao=self.mutirao, nome=nome, nome_social=nome_social,
+            apelido=rng.choice(APELIDOS) if rng.random() < 0.25 else "", data_nascimento=nascimento,
+            documento=f"RG TESTE-{indice + 1:04d}" if rng.random() < 0.55 else "", nome_mae=mae, nome_pai=pai,
+            cidade_nascimento=cidade, uf_nascimento=uf, prioridade=prioridade, credenciado_por=credenciador,
         )
         pessoa.save()  # numera a credencial
         Pessoa.objects.filter(pk=pessoa.pk).update(credenciado_em=chegada)
         desejados = [tipo for _, tipo in rng.sample(self.servicos, rng.randint(0, 3))]
         pessoa.servicos_desejados.set(desejados)
         pessoa.desejados = desejados
-        if consentiu:
-            dados = DadosFaciais(pessoa=pessoa)
-            dados.definir_foto(_foto_de_teste(_iniciais(pessoa.nome_exibicao), rng.choice(CORES)))
-            vetor = self.vetores.standard_normal(128).astype(np.float32)
-            dados.definir_modelo(vetor / np.linalg.norm(vetor))
-            dados.save()
-            DadosFaciais.objects.filter(pk=dados.pk).update(criado_em=chegada)
-            self.resumo.com_foto += 1
-        pessoa.tem_rosto = consentiu
-        self.auditar(credenciador, "credenciamento", pessoa, chegada, consentiu_foto=consentiu,
-                     com_dados_faciais=consentiu)
+        dados = DadosFaciais(pessoa=pessoa)
+        dados.definir_foto(_foto_de_teste(_iniciais(pessoa.nome_exibicao), rng.choice(CORES)))
+        vetor = self.vetores.standard_normal(128).astype(np.float32)
+        dados.definir_modelo(vetor / np.linalg.norm(vetor))
+        dados.save()
+        DadosFaciais.objects.filter(pk=dados.pk).update(criado_em=chegada)
+        self.resumo.com_foto += 1
+        self.auditar(credenciador, "credenciamento", pessoa, chegada, com_dados_faciais=True)
         self.resumo.pessoas += 1
         return pessoa
 
     # ===== Postos =====
 
-    def dia_da_pessoa(self, pessoa: Pessoa, dia: date, chegada: datetime) -> None:
+    def planejar(self, pessoa: Pessoa, dia: date, chegada: datetime) -> _Dia:
+        """O que a pessoa vai fazer no dia e a hora em que sai: depois da última coisa que fez."""
         rng = self.rng
-        alimentacao = self.postos["Alimentação"]
-        hora = chegada + timedelta(minutes=rng.randint(5, 20))
+        hora = ultimo = chegada + timedelta(minutes=rng.randint(5, 20))
+        plano = _Dia(pessoa, dia, entrada=chegada + timedelta(minutes=2))
         if hora.time() < time(10):
-            self.refeicao(pessoa, alimentacao, TipoRefeicao.CAFE, hora, dia)
+            plano.cafe = hora
         if rng.random() < 0.65:
-            servicos = self.postos[rng.choice(("Serviços A", "Serviços B"))]
             quando = max(hora + timedelta(minutes=rng.randint(10, 60)), self.momento(dia, time(9)))
-            self.atendimentos(pessoa, servicos, quando)
+            plano.servicos = (rng.choice(("Serviços A", "Serviços B")), quando)
+            ultimo = max(ultimo, quando + timedelta(minutes=35))
         if rng.random() < 0.85:
             almoco = max(self.momento(dia, time(11, 30), rng.randrange(150)), hora + timedelta(minutes=10))
             if almoco.time() <= time(14, 30):
-                self.refeicao(pessoa, alimentacao, TipoRefeicao.ALMOCO, almoco, dia)
+                plano.almoco = almoco
+                ultimo = max(ultimo, almoco)
         if rng.random() < 0.5:
-            roupas = max(self.momento(dia, time(10), rng.randrange(360)), hora + timedelta(minutes=15))
-            self.roupas(pessoa, self.postos["Roupas"], roupas)
+            plano.roupas = max(self.momento(dia, time(10), rng.randrange(360)), hora + timedelta(minutes=15))
+            ultimo = max(ultimo, plano.roupas + timedelta(minutes=COTA_ROUPAS))
+        fechamento = self.momento(dia, ENCERRAMENTO) - timedelta(minutes=1)
+        plano.saida = min(ultimo + timedelta(minutes=rng.randint(10, 45)), fechamento)
+        return plano
+
+    def admitidos(self, planos: list[_Dia]):
+        """Na ordem de chegada. Com o evento lotado, quem chega não entra."""
+        saidas: list[datetime] = []  # de quem está no evento
+        dia = None
+        for plano in sorted(planos, key=lambda p: p.entrada):
+            if plano.dia != dia:  # cada dia começa com o evento vazio
+                saidas, dia = [], plano.dia
+            while saidas and saidas[0] <= plano.entrada:
+                heapq.heappop(saidas)
+            if self.mutirao.lotacao is not None and len(saidas) >= self.mutirao.lotacao:
+                self.resumo.sem_vaga += 1
+                continue
+            heapq.heappush(saidas, plano.saida)
+            yield plano
+
+    def dia_da_pessoa(self, plano: _Dia) -> None:
+        """Entra pelo portão, passa pelos postos e sai."""
+        pessoa, dia = plano.pessoa, plano.dia
+        if not self.portao(pessoa, Sentido.ENTRADA, plano.entrada):
+            return
+        alimentacao = self.postos["Alimentação"]
+        if plano.cafe:
+            self.refeicao(pessoa, alimentacao, TipoRefeicao.CAFE, plano.cafe, dia)
+        if plano.servicos:
+            posto, quando = plano.servicos
+            self.atendimentos(pessoa, self.postos[posto], quando)
+        if plano.almoco:
+            self.refeicao(pessoa, alimentacao, TipoRefeicao.ALMOCO, plano.almoco, dia)
+        if plano.roupas:
+            self.roupas(pessoa, self.postos["Roupas"], plano.roupas)
+        self.portao(pessoa, Sentido.SAIDA, plano.saida)
+
+    def portao(self, pessoa: Pessoa, sentido: str, momento: datetime) -> bool:
+        """Entrada ou saída do evento: identificação no portão e depois o registro."""
+        registro = self.passagem(pessoa, self.postos["Portão"], momento)
+        quando = momento + timedelta(seconds=30)
+        if registro is None or not registro.liberado or not self.ja_aconteceu(quando):
+            return False
+        posto, operador = self.postos["Portão"]
+        _inserir(Movimento(pessoa=pessoa, posto=posto, sentido=sentido, operador=operador, registrado_em=quando))
+        self.auditar(operador, "entrada" if sentido == Sentido.ENTRADA else "saida", pessoa, quando, posto)
+        if sentido == Sentido.ENTRADA:
+            self.resumo.entradas += 1
+        else:
+            self.resumo.saidas += 1
+        return True
 
     def identificacao(self, pessoa: Pessoa) -> tuple[str, str, float | None, str]:
-        """Rosto para quem tem foto; QR ou número para quem não tem (RF-08, RF-14)."""
-        if pessoa.tem_rosto:
-            if self.rng.random() < 0.88:
-                return Metodo.FACE, Resultado.CONFIRMADO, round(self.rng.uniform(0.45, 0.9), 4), ""
+        """Quase sempre pelo rosto; às vezes a pessoa mostra a credencial (RF-08, RF-14)."""
+        sorteio = self.rng.random()
+        if sorteio < 0.8:
+            return Metodo.FACE, Resultado.CONFIRMADO, round(self.rng.uniform(0.45, 0.9), 4), ""
+        if sorteio < 0.9:
             return Metodo.FACE, Resultado.CONFERENCIA, round(self.rng.uniform(0.22, 0.35), 4), Decisao.LIBERADO
-        if self.rng.random() < 0.85:
+        if sorteio < 0.97:
             return Metodo.QR, Resultado.CONFIRMADO, None, ""
         return Metodo.NUMERO, Resultado.CONFERENCIA, None, Decisao.LIBERADO
 
