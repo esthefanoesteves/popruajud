@@ -22,3 +22,6 @@ relatorios/
 # Editores
 .vscode/
 .idea/
+
+# Configuração local do Claude Code
+.claude/settings.local.json
