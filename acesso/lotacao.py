@@ -34,8 +34,8 @@ class MovimentoInvalido(Exception):
 class Lotacao:
     dentro: int
     limite: int | None
-    entradas: int
-    saidas: int
+    entradas: int = 0
+    saidas: int = 0
 
     @property
     def lotado(self) -> bool:
@@ -134,15 +134,19 @@ def registrar_saida(pessoa, posto, operador) -> Movimento:
     return movimento
 
 
-def pico(mutirao) -> tuple[int, datetime | None]:
-    """O maior número de pessoas ao mesmo tempo no evento, e quando foi."""
+def pico(mutirao, dia: date | None = None) -> tuple[int, datetime | None]:
+    """O maior número de pessoas ao mesmo tempo no evento, e quando foi: no dia
+    escolhido ou, sem dia, no mutirão inteiro."""
     maior, quando, dentro, dia_atual = 0, None, set(), None
-    movimentos = Movimento.objects.filter(posto__mutirao=mutirao).order_by("registrado_em", "pk")
+    movimentos = Movimento.objects.filter(posto__mutirao=mutirao)
+    if dia:
+        movimentos = movimentos.filter(registrado_em__date=dia)
+    movimentos = movimentos.order_by("registrado_em", "pk")
     for pessoa_id, sentido, momento in movimentos.values_list("pessoa_id", "sentido", "registrado_em"):
-        dia = timezone.localtime(momento).date()
-        if dia != dia_atual:  # cada dia começa com o evento vazio
+        dia_do_movimento = timezone.localtime(momento).date()
+        if dia_do_movimento != dia_atual:  # cada dia começa com o evento vazio
             dentro.clear()
-            dia_atual = dia
+            dia_atual = dia_do_movimento
         if sentido == Sentido.ENTRADA:
             dentro.add(pessoa_id)
         else:

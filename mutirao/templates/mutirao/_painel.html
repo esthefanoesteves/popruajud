@@ -23,14 +23,30 @@
         <p class="pj-status pj-status--aviso">{% include "portal/_icone.html" with nome="alerta" %} Quase lotado</p>
       {% endif %}
       <p class="pj-status">{{ lotacao.entradas }} entrada{{ lotacao.entradas|pluralize }} e {{ lotacao.saidas }} saída{{ lotacao.saidas|pluralize }} hoje</p>
+      {% include "mutirao/_cadastrar_lotacao.html" %}
+    </article>
+  {% else %}
+    {# Fora do mutirão em andamento: o maior número de pessoas ao mesmo tempo no período escolhido. #}
+    <article class="pj-kpi pj-kpi--heroi">
+      <h2 class="pj-kpi-rotulo">Maior número no evento</h2>
+      <p class="pj-kpi-valor">{{ pico.dentro }}</p>
+      <p class="pj-kpi-delta">{% if pico.limite %}de {{ pico.limite }} pessoa{{ pico.limite|pluralize }} de lotação{% else %}pessoa{{ pico.dentro|pluralize }} ao mesmo tempo · sem limite de lotação{% endif %} · {% if not pico_em %}ninguém entrou{% elif dia %}às {{ pico_em|time:"H:i" }}{% else %}em {{ pico_em|date:"d/m" }} às {{ pico_em|time:"H:i" }}{% endif %}</p>
+      {% if pico.limite %}
+        <div class="pj-medidor pj-medidor--{{ pico.classe }}" role="meter" aria-valuemin="0" aria-valuemax="{{ pico.limite }}" aria-valuenow="{{ pico.dentro }}" aria-label="Maior número no evento: {{ pico.dentro }} de {{ pico.limite }}">
+          <span style="width: {{ pico.largura|unlocalize }}%"></span>
+        </div>
+      {% endif %}
+      <p class="pj-status">Durante o mutirão, este cartão mostra quantas pessoas estão no evento agora.</p>
+      {% include "mutirao/_cadastrar_lotacao.html" %}
     </article>
   {% endif %}
-  <article class="pj-kpi{% if not lotacao %} pj-kpi--heroi{% endif %}">
+  <article class="pj-kpi">
     <h2 class="pj-kpi-rotulo">Pessoas credenciadas</h2>
     <p class="pj-kpi-valor">{{ credenciadas }}</p>
     {% if credenciadas_no_dia is not None %}<p class="pj-kpi-delta">+{{ credenciadas_no_dia }} {% if dia == hoje %}hoje{% else %}em {{ dia|date:"d/m" }}{% endif %}</p>{% endif %}
   </article>
-  {% if not lotacao %}
+  {# As entradas do período escolhido, quando o cartão de cima não mostra as mesmas. #}
+  {% if not lotacao or dia != hoje %}
     <article class="pj-kpi">
       <h2 class="pj-kpi-rotulo">Entradas no evento</h2>
       <p class="pj-kpi-valor">{{ entradas }}</p>

@@ -60,8 +60,14 @@ class Mutirao(models.Model):
         return self.encerrado_em is None
 
     def clean(self):
+        erros = {}
         if self.data_inicio and self.data_fim and self.data_fim < self.data_inicio:
-            raise ValidationError({"data_fim": "O fim não pode ser antes do início."})
+            erros["data_fim"] = "O fim não pode ser antes do início."
+        # Zero fecharia o portão para todos; quem quer sem limite deixa em branco.
+        if self.lotacao == 0:
+            erros["lotacao"] = "A lotação precisa ser de pelo menos 1 pessoa. Para não ter limite, deixe em branco."
+        if erros:
+            raise ValidationError(erros)
 
 
 class Posto(models.Model):

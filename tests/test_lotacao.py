@@ -3,7 +3,9 @@
 from datetime import timedelta
 
 import pytest
-from django.contrib.auth.models import Group
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group, Permission
+from django.core.exceptions import ValidationError
 from django.urls import reverse
 from django.utils import timezone
 
@@ -98,6 +100,25 @@ def test_maior_numero_de_pessoas_ao_mesmo_tempo(portao, pessoas, operador):
     ultima = lotacao.registrar_entrada(ana, portao, operador)
 
     assert lotacao.pico(portao.mutirao) == (3, ultima.registrado_em)
+
+
+def test_maior_numero_de_um_dia(portao, pessoas, operador):
+    for pessoa in pessoas:
+        lotacao.registrar_entrada(pessoa, portao, operador)
+    Movimento.objects.update(registrado_em=timezone.now() - timedelta(days=1))  # as três entraram ontem
+    lotacao.registrar_entrada(pessoas[0], portao, operador)  # hoje, só a Ana
+
+    assert lotacao.pico(portao.mutirao)[0] == 3
+    assert lotacao.pico(portao.mutirao, timezone.localdate())[0] == 1
+
+
+def test_lotacao_zero_nao_vale(mutirao):
+    mutirao.lotacao = 0
+
+    with pytest.raises(ValidationError) as erro:
+        mutirao.full_clean()
+
+    assert "deixe em branco" in erro.value.message_dict["lotacao"][0]
 
 
 def test_perfis_registram_entrada_e_saida(db):
@@ -225,6 +246,68 @@ def test_painel_avisa_quando_lota(client, coordenacao, portao, pessoas, operador
     html = client.get(reverse("mutirao:painel", args=[mutirao.pk])).content.decode()
 
     assert "Evento lotado: a entrada só libera quando alguém sair" in html
+
+
+def test_painel_mostra_quem_esta_no_evento_em_qualquer_dia_escolhido(client, coordenacao, portao, pessoas, operador):
+    mutirao = _lotacao(portao.mutirao, 4)
+    lotacao.registrar_entrada(pessoas[0], portao, operador)
+    lotacao.registrar_entrada(pessoas[1], portao, operador)
+
+    html = client.get(reverse("mutirao:painel", args=[mutirao.pk]), {"dia": "todos"}).content.decode()
+
+    assert "No evento agora" in html and 'aria-valuenow="2"' in html
+    assert "Entradas no evento" in html  # as de todos os dias, num cartão à parte
+
+
+def test_fora_do_mutirao_o_painel_mostra_o_maior_numero_e_a_lotacao(client, coordenacao, portao, pessoas, operador):
+    mutirao = _lotacao(portao.mutirao, 4)
+    ana, bia, caio = pessoas
+    lotacao.registrar_entrada(ana, portao, operador)
+    segunda = lotacao.registrar_entrada(bia, portao, operador)
+    lotacao.registrar_saida(ana, portao, operador)
+    lotacao.registrar_entrada(caio, portao, operador)
+    mutirao.encerrado_em = timezone.now()
+    mutirao.save()
+    momento = timezone.localtime(segunda.registrado_em)
+    url = reverse("mutirao:painel", args=[mutirao.pk])
+
+    html = client.get(url).content.decode()
+
+    assert "No evento agora" not in html
+    assert "Maior número no evento" in html and 'aria-valuenow="2"' in html
+    assert f"de 4 pessoas de lotação · às {momento:%H:%M}" in html
+    assert "Durante o mutirão, este cartão mostra quantas pessoas estão no evento agora." in html
+    assert f"de 4 pessoas de lotação · em {momento:%d/%m} às {momento:%H:%M}" in client.get(
+        url, {"dia": "todos"}
+    ).content.decode()
+
+
+def test_coordenacao_cadastra_a_lotacao_pelo_painel(client, coordenacao, mutirao_hoje):
+    url = reverse("mutirao:painel", args=[mutirao_hoje.pk])
+    cadastro = reverse("admin:mutirao_mutirao_change", args=[mutirao_hoje.pk]) + "#id_lotacao"
+
+    html = client.get(url).content.decode()
+
+    assert "sem limite de lotação" in html
+    assert f'<a href="{cadastro}">Cadastrar a lotação</a>' in html
+    _lotacao(mutirao_hoje, 30)
+    assert f'<a href="{cadastro}">Alterar a lotação</a>' in client.get(url).content.decode()
+
+
+def test_quem_so_ve_o_painel_nao_altera_a_lotacao(client, mutirao_hoje):
+    leitor = get_user_model().objects.create_user("leitor", is_staff=True)
+    leitor.user_permissions.add(Permission.objects.get(codename="view_mutirao", content_type__app_label="mutirao"))
+    client.force_login(leitor)
+
+    html = client.get(reverse("mutirao:painel", args=[mutirao_hoje.pk])).content.decode()
+
+    assert "No evento agora" in html and "a lotação</a>" not in html
+
+
+def test_lista_de_mutiroes_mostra_a_lotacao(admin_client, mutirao):
+    html = admin_client.get(reverse("admin:mutirao_mutirao_changelist")).content.decode()
+
+    assert "Lotação máxima" in html and "sem limite" in html
 
 
 def test_relatorio_conta_entradas_saidas_e_o_maior_numero(client, coordenacao, portao, pessoas, operador):

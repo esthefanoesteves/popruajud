@@ -12,9 +12,13 @@ class PostoInline(admin.TabularInline):
 
 @admin.register(Mutirao)
 class MutiraoAdmin(admin.ModelAdmin):
-    list_display = ["nome", "local", "data_inicio", "data_fim", "encerrado_em", "telas"]
+    list_display = ["nome", "local", "data_inicio", "data_fim", "lotacao_maxima", "encerrado_em", "telas"]
     inlines = [PostoInline]
     readonly_fields = ["encerrado_em"]
+
+    @admin.display(description="Lotação máxima", ordering="lotacao")
+    def lotacao_maxima(self, obj):
+        return "sem limite" if obj.lotacao is None else obj.lotacao
 
     @admin.display(description="Telas")
     def telas(self, obj):

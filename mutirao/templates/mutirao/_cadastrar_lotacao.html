@@ -1,0 +1,3 @@
+{% if perms.mutirao.change_mutirao %}
+  <p class="pj-status"><a href="{% url 'admin:mutirao_mutirao_change' mutirao.pk %}#id_lotacao">{% if mutirao.lotacao is None %}Cadastrar{% else %}Alterar{% endif %} a lotação</a></p>
+{% endif %}

@@ -51,6 +51,13 @@ html[data-theme="light"] {
     --pj-icone-fundo: linear-gradient(145deg, #1B2D4F, #0B1424);
     --pj-sombra: 0 1px 2px rgba(14, 23, 38, .05), 0 6px 20px rgba(14, 23, 38, .06);
     --pj-sombra-alta: 0 2px 6px rgba(14, 23, 38, .08), 0 22px 44px rgba(14, 23, 38, .14);
+    /* Medidores (lotação e estoque) e avisos de quase cheio e de cheio */
+    --pj-barra: #2453C7;
+    --pj-trilho: #E3EAFB;
+    --pj-aviso-cor: #FBB315;
+    --pj-critico: #DC3C3D;
+    --pj-aviso-texto: #6E5200;
+    --pj-aviso-borda: #F3DE9C;
     color-scheme: light;
 }
 
@@ -83,6 +90,10 @@ html[data-theme="light"] {
         --pj-icone-fundo: linear-gradient(145deg, #22355A, #142039);
         --pj-sombra: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .25);
         --pj-sombra-alta: 0 2px 6px rgba(0, 0, 0, .35), 0 24px 48px rgba(0, 0, 0, .45);
+        --pj-barra: #5B8CFF;
+        --pj-trilho: #1B2A4A;
+        --pj-aviso-texto: #F3CF6A;
+        --pj-aviso-borda: #5E4A12;
         color-scheme: dark;
     }
 }
@@ -115,6 +126,10 @@ html[data-theme="dark"] {
     --pj-icone-fundo: linear-gradient(145deg, #22355A, #142039);
     --pj-sombra: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .25);
     --pj-sombra-alta: 0 2px 6px rgba(0, 0, 0, .35), 0 24px 48px rgba(0, 0, 0, .45);
+    --pj-barra: #5B8CFF;
+    --pj-trilho: #1B2A4A;
+    --pj-aviso-texto: #F3CF6A;
+    --pj-aviso-borda: #5E4A12;
     color-scheme: dark;
 }
 
@@ -1053,6 +1068,125 @@ h2.pj-secao-titulo {
 
 .pj-apps tbody tr:hover {
     background: var(--pj-superficie-2);
+}
+
+/* Medidor de lotação e de estoque: trilho e preenchimento da mesma rampa.
+   Vale no painel e nas telas do celular. */
+.pj-medidor {
+    height: 12px;
+    overflow: hidden;
+    background: var(--pj-trilho);
+    border-radius: 999px;
+}
+
+.pj-medidor span {
+    display: block;
+    height: 100%;
+    min-width: 4px;
+    background: var(--pj-barra);
+    border-radius: 999px;
+}
+
+.pj-medidor--baixo span {
+    background: var(--pj-aviso-cor);
+}
+
+.pj-medidor--acabou span {
+    background: var(--pj-critico);
+}
+
+/* Quantas pessoas estão no evento agora, no início do painel */
+.pj-agora {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: 520px;
+    padding: 22px;
+    background: var(--pj-superficie);
+    border: 1px solid var(--pj-borda);
+    border-radius: var(--pj-raio);
+    box-shadow: var(--pj-sombra);
+}
+
+.pj-agora--aviso {
+    border-color: var(--pj-aviso-borda);
+    box-shadow: inset 4px 0 0 var(--pj-aviso-cor), var(--pj-sombra);
+}
+
+.pj-agora p {
+    margin: 0;
+    padding: 0;
+}
+
+.pj-agora .pj-agora-mutirao {
+    font-size: .8125rem;
+    font-weight: 600;
+    color: var(--pj-texto-3);
+}
+
+.pj-agora .pj-agora-valor {
+    font-size: 3rem;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -.02em;
+    color: var(--pj-texto);
+}
+
+.pj-agora-valor span {
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    color: var(--pj-texto-2);
+}
+
+.pj-agora .pj-agora-delta {
+    font-size: .9375rem;
+    font-weight: 600;
+    color: var(--pj-texto-2);
+}
+
+.pj-agora .pj-medidor {
+    margin: 8px 0 4px;
+}
+
+.pj-agora .pj-agora-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: .8125rem;
+    font-weight: 600;
+    color: var(--pj-texto-3);
+}
+
+.pj-agora-status svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+}
+
+.pj-agora .pj-agora-status--aviso {
+    color: var(--pj-aviso-texto);
+}
+
+.pj-agora-status--aviso svg {
+    color: var(--pj-aviso-cor);
+}
+
+.pj-agora .pj-agora-status--critico {
+    color: var(--pj-erro);
+}
+
+.pj-agora-status--critico svg {
+    color: var(--pj-critico);
+}
+
+.pj-agora .pj-agora-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin-top: 10px;
+    font-size: .875rem;
+    font-weight: 600;
 }
 
 #content-related {

@@ -107,11 +107,21 @@ def painel(mutirao, dia: date | None) -> dict:
         )
     )
 
-    # Quem está no evento agora só faz sentido no dia de hoje, com o mutirão aberto.
-    ao_vivo = mutirao.aberto and dia == timezone.localdate()
+    # Com o mutirão aberto e em andamento hoje, o painel mostra quem está no evento
+    # agora, qualquer que seja o dia escolhido. Fora disso, mostra o maior número de
+    # pessoas ao mesmo tempo no período escolhido, contra a lotação cadastrada.
+    hoje = timezone.localdate()
+    em_andamento = mutirao.aberto and mutirao.data_inicio <= hoje <= mutirao.data_fim
+    pico = pico_em = None
+    if not em_andamento:
+        maior, quando = lotacao.pico(mutirao, dia)
+        pico = lotacao.Lotacao(maior, mutirao.lotacao)  # a lotação no momento de mais gente
+        pico_em = timezone.localtime(quando) if quando else None
 
     return {
-        "lotacao": lotacao.lotacao(mutirao) if ao_vivo else None,
+        "lotacao": lotacao.lotacao(mutirao) if em_andamento else None,
+        "pico": pico,
+        "pico_em": pico_em,
         "entradas": movimentos.filter(sentido=Sentido.ENTRADA).count(),
         "saidas": movimentos.filter(sentido=Sentido.SAIDA).count(),
         "credenciadas": pessoas.count(),

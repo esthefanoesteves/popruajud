@@ -5,7 +5,10 @@ from django.contrib.auth.models import Permission
 from django.urls import reverse
 from django.utils import timezone
 
-from mutirao.models import Mutirao
+from acesso import lotacao
+from credenciamento.models import Pessoa
+from mutirao import perfis
+from mutirao.models import Mutirao, Posto, Setor
 
 
 def _permissao(app, codename):
@@ -95,6 +98,69 @@ def test_painel_mostra_as_areas(admin_client):
     assert reverse("mutirao:painel_atual") in html
     assert f'{reverse("posto:escolher")}?setor=ALIMENTOS' in html
     assert "portal/tema.css" in html
+
+
+def _entram(mutirao, operador, *nomes):
+    portao = Posto.objects.create(mutirao=mutirao, nome="Portão 1", setor=Setor.ENTRADA)
+    for nome in nomes:
+        lotacao.registrar_entrada(Pessoa.objects.create(mutirao=mutirao, nome=nome), portao, operador)
+
+
+def test_painel_mostra_quantas_pessoas_estao_no_evento(admin_client, mutirao_hoje, operador):
+    mutirao_hoje.lotacao = 3
+    mutirao_hoje.save()
+    _entram(mutirao_hoje, operador, "Ana", "Bia")
+
+    html = admin_client.get(reverse("admin:index")).content.decode()
+
+    assert "No evento agora" in html
+    assert 'aria-valuenow="2"' in html
+    assert "de 3 pessoas de lotação · 1 vaga" in html
+    assert "2 entradas e 0 saídas hoje" in html
+    assert reverse("mutirao:painel", args=[mutirao_hoje.pk]) in html
+    assert reverse("admin:acesso_movimento_changelist") in html
+
+
+def test_painel_avisa_que_o_evento_lotou(admin_client, mutirao_hoje, operador):
+    mutirao_hoje.lotacao = 1
+    mutirao_hoje.save()
+    _entram(mutirao_hoje, operador, "Ana")
+
+    html = admin_client.get(reverse("admin:index")).content.decode()
+
+    assert "Evento lotado" in html
+    assert "pj-agora--aviso" in html
+
+
+def test_operador_ve_a_lotacao_sem_o_link_do_painel(client, equipe, mutirao_hoje):
+    client.force_login(equipe(perfis.OPERADOR_POSTO))
+
+    html = client.get(reverse("admin:index")).content.decode()
+
+    assert "No evento agora" in html
+    assert "sem limite de lotação" in html
+    assert reverse("mutirao:painel", args=[mutirao_hoje.pk]) not in html
+
+
+def test_credenciador_nao_ve_a_lotacao(client, equipe, mutirao_hoje):
+    client.force_login(equipe(perfis.CREDENCIADOR))
+
+    assert "No evento agora" not in client.get(reverse("admin:index")).content.decode()
+
+
+def test_sem_mutirao_em_andamento_o_painel_nao_mostra_a_lotacao(admin_client):
+    amanha = timezone.localdate() + timedelta(days=1)
+    Mutirao.objects.create(
+        nome="Pop Rua Jud Lapa",
+        local="Lapa",
+        data_inicio=amanha,
+        data_fim=amanha,
+        hora_abertura=time(8),
+        hora_encerramento=time(17),
+        cota_roupas_pessoa=2,
+    )
+
+    assert "No evento agora" not in admin_client.get(reverse("admin:index")).content.decode()
 
 
 @pytest.mark.django_db

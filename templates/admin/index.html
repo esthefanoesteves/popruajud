@@ -1,5 +1,5 @@
 {% extends "admin/index.html" %}
-{% load portal %}
+{% load l10n portal %}
 
 {% block content_title %}
 <div class="pj-boas-vindas">
@@ -11,6 +11,32 @@
 
 {% block content %}
 <div id="content-main">
+  {% evento_agora as agora %}
+  {% if agora %}{% with l=agora.lotacao %}
+    <section class="pj-secao" aria-labelledby="titulo-agora">
+      <h2 class="pj-secao-titulo" id="titulo-agora">No evento agora</h2>
+      <article class="pj-agora{% if l.estado != 'ok' %} pj-agora--aviso{% endif %}">
+        <p class="pj-agora-mutirao">{{ agora.mutirao }} · atualizado às {% now "H:i" %}</p>
+        <p class="pj-agora-valor">{{ l.dentro }} <span>pessoa{{ l.dentro|pluralize }}</span></p>
+        <p class="pj-agora-delta">{% if l.limite %}de {{ l.limite }} pessoa{{ l.limite|pluralize }} de lotação · {{ l.vagas }} vaga{{ l.vagas|pluralize }}{% else %}sem limite de lotação{% endif %}</p>
+        {% if l.limite %}
+          <div class="pj-medidor pj-medidor--{{ l.classe }}" role="meter" aria-valuemin="0" aria-valuemax="{{ l.limite }}" aria-valuenow="{{ l.dentro }}" aria-label="No evento agora: {{ l.dentro }} de {{ l.limite }}">
+            <span style="width: {{ l.largura|unlocalize }}%"></span>
+          </div>
+        {% endif %}
+        {% if l.lotado %}
+          <p class="pj-agora-status pj-agora-status--critico">{% include "portal/_icone.html" with nome="alerta" %} Evento lotado: a entrada só libera quando alguém sair</p>
+        {% elif l.estado == "quase" %}
+          <p class="pj-agora-status pj-agora-status--aviso">{% include "portal/_icone.html" with nome="alerta" %} Quase lotado</p>
+        {% endif %}
+        <p class="pj-agora-status">{{ l.entradas }} entrada{{ l.entradas|pluralize }} e {{ l.saidas }} saída{{ l.saidas|pluralize }} hoje</p>
+        <p class="pj-agora-links">
+          {% if agora.abre_painel %}<a href="{% url 'mutirao:painel' agora.mutirao.pk %}">Abrir o painel em tempo real</a>{% endif %}
+          <a href="{% url 'admin:acesso_movimento_changelist' %}">Ver as entradas e saídas</a>
+        </p>
+      </article>
+    </section>
+  {% endwith %}{% endif %}
   {% areas_de_acesso as areas %}
   {% if areas %}
     <section class="pj-secao" aria-labelledby="titulo-areas">

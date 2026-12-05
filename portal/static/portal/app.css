@@ -9,38 +9,25 @@
 
 /* ===== Tokens das telas ===== */
 
+/* O medidor e as cores de aviso ficam em tema.css, porque o painel também usa. */
 :root,
 html[data-theme="light"] {
-    --pj-barra: #2453C7;
-    --pj-trilho: #E3EAFB;
-    --pj-aviso-cor: #FBB315;
-    --pj-critico: #DC3C3D;
     --pj-sucesso-texto: #0F6B3E;
-    --pj-aviso-texto: #6E5200;
     --pj-erro-borda: #F4C7C3;
-    --pj-aviso-borda: #F3DE9C;
     --pj-sucesso-borda: #BFE5CF;
 }
 
 @media (prefers-color-scheme: dark) {
     :root {
-        --pj-barra: #5B8CFF;
-        --pj-trilho: #1B2A4A;
         --pj-sucesso-texto: #86E0AC;
-        --pj-aviso-texto: #F3CF6A;
         --pj-erro-borda: #6B2420;
-        --pj-aviso-borda: #5E4A12;
         --pj-sucesso-borda: #1D5A3E;
     }
 }
 
 html[data-theme="dark"] {
-    --pj-barra: #5B8CFF;
-    --pj-trilho: #1B2A4A;
     --pj-sucesso-texto: #86E0AC;
-    --pj-aviso-texto: #F3CF6A;
     --pj-erro-borda: #6B2420;
-    --pj-aviso-borda: #5E4A12;
     --pj-sucesso-borda: #1D5A3E;
 }
 
@@ -1528,29 +1515,6 @@ html[data-theme="dark"] {
     font-size: .875rem;
     font-variant-numeric: tabular-nums;
     color: var(--pj-texto-3);
-}
-
-.pj-medidor {
-    height: 12px;
-    overflow: hidden;
-    background: var(--pj-trilho);
-    border-radius: 999px;
-}
-
-.pj-medidor span {
-    display: block;
-    height: 100%;
-    min-width: 4px;
-    background: var(--pj-barra);
-    border-radius: 999px;
-}
-
-.pj-medidor--baixo span {
-    background: var(--pj-aviso-cor);
-}
-
-.pj-medidor--acabou span {
-    background: var(--pj-critico);
 }
 
 /* Barras ranqueadas: uma cor, finas, valor na ponta */
